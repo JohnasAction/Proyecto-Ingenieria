@@ -3,11 +3,9 @@
    ---------------------------------------------------------------------
    Estructura del archivo:
      1. Utilidades
-     2. Configuración y datos semilla (mismos campos que las colecciones
-        MongoDB del documento de análisis: USUARIOS, FORMULARIOS,
-        PREGUNTAS, CUESTIONARIOS_RESPONDIDOS)
-     3. Store (localStorage) + Api  → al conectar el backend solo se
-        reemplazan los métodos de `Api` por llamadas fetch().
+     2. Configuración (CONFIG.API_URL = dirección del backend)
+     3. Reglas del banco + Api (fetch a la API REST del backend; los datos
+        viven en MongoDB, ver /backend)
      4. Lógica de decisión (puntaje y recomendación)
      5. Componentes globales (toast, modal)
      6. Router (hash) y sesión
@@ -31,21 +29,6 @@ function nuevoId() {
     crypto.getRandomValues(bytes);
     return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-
-/** Hash SHA-256 de la contraseña. En el backend se usará bcrypt. */
-async function hashTexto(texto) {
-    if (window.crypto?.subtle) {
-        const datos = new TextEncoder().encode(texto);
-        const buffer = await crypto.subtle.digest('SHA-256', datos);
-        return 'sha256$' + [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    }
-    // Respaldo para contextos sin crypto.subtle (no seguro, solo demo)
-    let h = 0;
-    for (const ch of texto) h = (Math.imul(31, h) + ch.charCodeAt(0)) | 0;
-    return 'demo$' + (h >>> 0).toString(16);
-}
-
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 
@@ -113,9 +96,11 @@ function contarHasta(el, valor, sufijo = '%', duracion = 900) {
 }
 
 /* =====================================================================
-   2. CONFIGURACIÓN Y DATOS SEMILLA
+   2. CONFIGURACIÓN
    ===================================================================== */
 const CONFIG = {
+    // Dirección del backend (npm run dev en /backend). El frontend se abre con Live Server.
+    API_URL: 'http://localhost:3000/api',
     MIN_PREGUNTAS_FORMULARIO: 5,  // cada formulario activo: mínimo 5 preguntas activas …
     MAX_PREGUNTAS_FORMULARIO: 10, // … y máximo 10 (cada una vale 100 % / n: 5 → 20 %, 10 → 10 %)
     MAX_INTENTOS: 3,            // 3 intentos fallidos …
@@ -123,223 +108,11 @@ const CONFIG = {
     DOMINIO: '@unah.edu.hn',
     POR_PAGINA_HISTORIAL: 5,
     POR_PAGINA_BANCO: 8,
-    DIAS_ABANDONO: 7,           // sin terminar y sin actividad por 7 días o más → "abandonado"
-    VERSION_SEMILLA: 1
+    DIAS_ABANDONO: 7            // sin terminar y sin actividad por 7 días o más → "abandonado"
 };
 
-const FORMULARIOS_SEMILLA = [
-    {
-        codigo: '001',
-        nombre: 'Proyectos de Desarrollo Local',
-        descripcion: 'Iniciativas de mediano y largo plazo con una comunidad o institución contraparte, formalizadas por carta o convenio, que buscan resolver una problemática social, económica, ambiental o territorial.'
-    },
-    {
-        codigo: '002',
-        nombre: 'Asesorías y Consultorías',
-        descripcion: 'Asistencia técnica especializada que entrega un producto de consultoría (informe técnico, diagnóstico, diseño, plan o dictamen) que la contraparte usa de forma independiente.'
-    },
-    {
-        codigo: '003',
-        nombre: 'Prestación de Servicios',
-        descripcion: 'Servicios que utilizan infraestructura, laboratorios o equipos de la UNAH, con logística operativa (reservas, citas, instalaciones) y posible generación de ingresos.'
-    },
-    {
-        codigo: '004',
-        nombre: 'Prácticas Educativas',
-        descripcion: 'Actividades que forman parte del contenido curricular de una asignatura o práctica de posgrado matriculada, en las que los estudiantes reciben una calificación académica.'
-    }
-];
-
-/* Banco de 20 preguntas del Anexo "Preguntas de filtro", en el orden del
-   instrumento aplicado (preguntas 5 a 24). Cada pregunta pertenece al
-   bloque de un formulario: si la respuesta es "sí" suma 20 a ese
-   formulario; si es "no" no suma. */
-const PREGUNTAS_SEMILLA = [
-    ['004', '¿La actividad forma parte del contenido curricular de una asignatura específica (o práctica de posgrado) ya matriculada en el período actual?'],
-    ['002', '¿La actividad consiste principalmente en brindar asesoría, consultoría o asistencia técnica especializada?'],
-    ['003', '¿La actividad consiste principalmente en prestar un servicio utilizando infraestructura, laboratorios, equipos o recursos institucionales de la UNAH?'],
-    ['001', '¿La finalidad principal es ejecutar un proyecto de vinculación que busca resolver una problemática de una comunidad o institución?'],
-    ['004', '¿La actividad forma parte de una asignatura o práctica de posgrado oficialmente programada?'],
-    ['004', '¿Los estudiantes recibirán una calificación por esta actividad?'],
-    ['004', '¿Existe una sección de clase con matrícula registrada para los participantes?'],
-    ['004', '¿La actividad forma parte del plan de estudios y no corresponde únicamente a voluntariado o servicio social?'],
-    ['002', '¿La actividad generará un producto de consultoría específico (informe técnico, diagnóstico, diseño, plan o dictamen) que la contraparte podrá usar de forma independiente, sin que la universidad participe en su implementación posterior?'],
-    ['002', '¿El resultado principal será un informe técnico, diagnóstico, diseño, plan o dictamen profesional?'],
-    ['002', '¿La organización beneficiaria recibe un servicio profesional específico y no participa como socia del proyecto?'],
-    ['002', '¿La finalidad principal es resolver un problema técnico mediante conocimiento especializado?'],
-    ['003', '¿La actividad consiste en prestar un servicio utilizando infraestructura, laboratorios, equipos o recursos tecnológicos de la UNAH?'],
-    ['003', '¿Será necesario administrar reservas, citas, uso de instalaciones o logística operativa para prestar el servicio?'],
-    ['003', '¿La actividad puede generar ingresos por la prestación del servicio?'],
-    ['003', '¿Los beneficiarios reciben un servicio institucional más que una asesoría especializada?'],
-    ['001', '¿El objetivo principal es resolver una problemática social, económica, ambiental o territorial?'],
-    ['001', '¿La actividad busca generar impacto en una comunidad o población beneficiaria durante un período determinado?'],
-    ['001', '¿Existe una contraparte con la que se desarrolla el proyecto mediante carta o convenio?'],
-    ['001', '¿El propósito principal es desarrollar un proyecto de vinculación con impacto comunitario y no prestar un servicio o consultoría?']
-];
-
-/* Respuestas de las dos pruebas de validación del documento (Anexos),
-   en el mismo orden que PREGUNTAS_SEMILLA ('s' = sí, 'n' = no). */
-const PRUEBAS_VALIDACION = [
-    {
-        titulo: 'Vinculación Universidad–Empresa y Articulación Académica CCIT–UNAH (Ingeniería)',
-        fecha: '2026-07-28T20:00:00Z',
-        //       P1  P2  P3  P4  P5  P6  P7  P8  P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20
-        resp: ['s','s','s','s','n','s','s','s','n','s','n','s','s','n','n','n','n','n','n','n']
-    },
-    {
-        titulo: 'Estudio químico de muestra de café para identificación de defectos',
-        fecha: '2026-08-02T15:30:00Z',
-        resp: ['n','s','s','n','n','n','n','n','s','s','n','s','s','s','n','s','s','s','s','s']
-    }
-];
-
-/* =====================================================================
-   3. STORE (localStorage) + API
-   ===================================================================== */
-const Store = {
-    prefijo: 'dvus_',
-    leer(col) {
-        try { return JSON.parse(localStorage.getItem(this.prefijo + col)) ?? []; }
-        catch { return []; }
-    },
-    guardar(col, datos) {
-        localStorage.setItem(this.prefijo + col, JSON.stringify(datos));
-    }
-};
-
-async function sembrarDatos() {
-    if (Number(localStorage.getItem('dvus_semilla')) === CONFIG.VERSION_SEMILLA) return;
-
-    const ahora = new Date().toISOString();
-    const formularios = FORMULARIOS_SEMILLA.map((f) => ({ _id: nuevoId(), ...f, activo: true }));
-
-    // Cada pregunta del Anexo apoya a su formulario cuando el docente responde "sí"
-    const preguntas = PREGUNTAS_SEMILLA.map(([formulario, texto], i) => {
-        return {
-            _id: nuevoId(),
-            codigo: 'P' + String(i + 1).padStart(3, '0'),
-            texto_pregunta: texto,
-            orden: i + 1,
-            formulario_apoyado: formulario,
-            respuesta_apoyo: 'sí',
-            activo: true,
-            desactivada_por_formulario: null,
-            fecha_creacion: '2026-01-10T00:00:00Z',
-            fecha_modificacion: '2026-01-10T00:00:00Z'
-        };
-    });
-
-    const docente = {
-        _id: nuevoId(),
-        correo_institucional: 'carlos.mendez@unah.edu.hn',
-        nombre: 'Dr. Carlos Méndez',
-        rol: 'docente',
-        'contraseña_hash': await hashTexto('Docente2026'),
-        intentos_fallidos: 0,
-        bloqueado_hasta: null,
-        activo: true,
-        fecha_registro: '2026-01-15T00:00:00Z'
-    };
-    const admin = {
-        _id: nuevoId(),
-        correo_institucional: 'admin.dvus@unah.edu.hn',
-        nombre: 'Administrador DVUS',
-        rol: 'administrador',
-        'contraseña_hash': await hashTexto('Admin2026'),
-        intentos_fallidos: 0,
-        bloqueado_hasta: null,
-        activo: true,
-        fecha_registro: '2026-01-10T00:00:00Z'
-    };
-
-    // Historial demo: las dos pruebas de validación del documento + un cuestionario sin finalizar
-    const cuestionarios = PRUEBAS_VALIDACION.map((prueba) => {
-        const respuestas = preguntas.map((p, i) => ({
-            pregunta_codigo: p.codigo,
-            texto_pregunta: p.texto_pregunta,
-            respuesta: prueba.resp[i] === 's' ? 'sí' : 'no'
-        }));
-        return {
-            _id: nuevoId(),
-            usuario_id: docente._id,
-            titulo_trabajo: prueba.titulo,
-            fecha_respuesta: prueba.fecha,
-            fecha_ultima_actividad: prueba.fecha,
-            respuestas,
-            ...Decision.calcular(respuestas, preguntas, formularios),
-            estado: 'finalizado',
-            eliminado: false,
-            fecha_eliminacion: null
-        };
-    });
-
-    // Dos cuestionarios sin terminar: uno "en curso" (5 días) y uno "abandonado" (12 días sin actividad)
-    const parcial = (titulo, dias, valores) => {
-        const resp = preguntas.slice(0, valores.length).map((p, i) => ({
-            pregunta_codigo: p.codigo,
-            texto_pregunta: p.texto_pregunta,
-            respuesta: valores[i]
-        }));
-        const fecha = new Date(Date.now() - dias * 86400000).toISOString();
-        return {
-            _id: nuevoId(),
-            usuario_id: docente._id,
-            titulo_trabajo: titulo,
-            fecha_respuesta: fecha,
-            fecha_ultima_actividad: fecha,
-            respuestas: resp,
-            ...Decision.calcular(resp, preguntas, formularios),
-            formulario_recomendado: null,
-            estado: 'abandonado',
-            eliminado: false,
-            fecha_eliminacion: null
-        };
-    };
-    cuestionarios.push(parcial('Diagnóstico comunitario en La Paz, Comayagua', 5, ['no', 'no', 'sí', 'sí', 'no', 'no']));
-    cuestionarios.push(parcial('Brigada odontológica integral escolar en Tegucigalpa', 12, ['no', 'sí', 'sí']));
-
-    Store.guardar('formularios', formularios);
-    Store.guardar('preguntas', preguntas);
-    Store.guardar('usuarios', [docente, admin]);
-    Store.guardar('cuestionarios_respondidos', cuestionarios);
-    localStorage.setItem('dvus_semilla', String(CONFIG.VERSION_SEMILLA));
-    console.info('[DVUS] Datos de demostración creados. Ejecute DVUS.reiniciar() para restaurarlos.', ahora);
-}
-
-/**
- * Convierte datos guardados con el modelo anterior (puntajes 0–40 por formulario en
- * `logica_decision`) al modelo actual: cada pregunta apoya a UN formulario con UNA respuesta.
- * Se queda con el formulario de mayor puntaje "sí" (o, si no hay, el de mayor "no").
- */
-function migrarDatos() {
-    const mayor = (tabla = {}) => Object.entries(tabla)
-        .reduce((m, [c, v]) => (Number(v) > m.v ? { c, v: Number(v) } : m), { c: null, v: 0 });
-
-    const preguntas = Store.leer('preguntas');
-    let cambio = false;
-    preguntas.forEach((p) => {
-        if (p.formulario_apoyado !== undefined) return;
-        cambio = true;
-        const si = mayor(p.logica_decision?.si);
-        const no = mayor(p.logica_decision?.no);
-        if (si.c && si.v >= no.v) { p.formulario_apoyado = si.c; p.respuesta_apoyo = 'sí'; }
-        else if (no.c) { p.formulario_apoyado = no.c; p.respuesta_apoyo = 'no'; }
-        else { p.formulario_apoyado = null; p.respuesta_apoyo = 'sí'; p.activo = false; }
-        delete p.logica_decision;
-    });
-    if (cambio) Store.guardar('preguntas', preguntas);
-
-    // Borrador de formulario con el formato anterior (una pregunta por paso y puntajes)
-    try {
-        const b = JSON.parse(localStorage.getItem('dvus_formulario_borrador'));
-        if (b && b.preguntas?.some((q) => q.logica_decision)) {
-            b.preguntas = b.preguntas.map((q) => ({ texto_pregunta: q.texto_pregunta || '', respuesta_apoyo: 'sí' }));
-            b.paso = b.paso === 0 ? 0 : b.paso >= 6 ? 2 : 1;
-            b.paso_max = b.paso_max === 0 ? 0 : b.paso_max >= 6 ? 2 : 1;
-            localStorage.setItem('dvus_formulario_borrador', JSON.stringify(b));
-        }
-    } catch { /* borrador ilegible: se ignora */ }
-}
+/* Los datos semilla (formularios, 20 preguntas del Anexo y pruebas de validación)
+   están en backend/scripts/datos-semilla.js y se cargan con "npm run seed". */
 
 /* =====================================================================
    REGLAS DEL BANCO DE PREGUNTAS (las usan Api y las vistas)
@@ -403,300 +176,159 @@ class ApiError extends Error {
     }
 }
 
-/* Cada método simula un endpoint REST. Al integrar el backend:
-   reemplazar el cuerpo por fetch('/api/...') manteniendo la firma. */
+/* =====================================================================
+   API REST (backend Node.js + Express + MongoDB, carpeta /backend)
+   ---------------------------------------------------------------------
+   Cada método llama a un endpoint con fetch(). Las vistas no cambian:
+   reciben los mismos datos y los errores llegan como ApiError con el
+   mismo `codigo` (CREDENCIALES, BLOQUEADO, RANGO, DUPLICADO…).
+   La sesión es un JWT guardado en sessionStorage (vence a las 8 h) que
+   se envía en el encabezado Authorization: Bearer <token>.
+   ===================================================================== */
+const Token = {
+    clave: 'dvus_token',
+    leer() { return sessionStorage.getItem(this.clave); },
+    guardar(token) { sessionStorage.setItem(this.clave, token); },
+    borrar() { sessionStorage.removeItem(this.clave); }
+};
+
+/** Petición a la API. Devuelve el JSON de la respuesta o lanza ApiError. */
+async function http(metodo, ruta, cuerpo) {
+    const opciones = { method: metodo, headers: {} };
+    const token = Token.leer();
+    if (token) opciones.headers.Authorization = `Bearer ${token}`;
+    if (cuerpo !== undefined) {
+        opciones.headers['Content-Type'] = 'application/json';
+        opciones.body = JSON.stringify(cuerpo);
+    }
+
+    let res;
+    try {
+        res = await fetch(CONFIG.API_URL + ruta, opciones);
+    } catch {
+        throw new ApiError('RED', 'No se pudo conectar con el servidor. Verifique que el backend esté encendido e intente de nuevo.');
+    }
+
+    const datos = res.status === 204 ? null : await res.json().catch(() => null);
+    if (res.ok) return datos;
+
+    const { codigo = 'ERROR', mensaje = 'Ocurrió un error inesperado. Intente de nuevo.', ...extra } = datos || {};
+    // Token vencido o cuenta deshabilitada a mitad del uso: se cierra la sesión y se vuelve al login
+    // (al cargar la sesión con /auth/yo lo resuelve Sesion.cargar sin avisos)
+    if (codigo === 'SESION' && ruta !== '/auth/yo') Sesion.expirar(mensaje);
+    throw new ApiError(codigo, mensaje, extra);
+}
+
 const Api = {
-    latencia: 220,
-
-    /* ---------- Usuarios / autenticación ---------- */
-    /*
-     * Seguridad del inicio de sesión: cualquier fallo (correo inexistente,
-     * contraseña incorrecta o cuenta de otro rol) responde con el MISMO
-     * mensaje, cuenta como intento fallido y bloquea igual. Así no se puede
-     * averiguar qué correos existen ni qué rol tiene una cuenta.
-     * Los intentos de correos no registrados se llevan aparte
-     * (en el backend: limitador por correo/IP, p. ej. en memoria o Redis).
-     */
+    /* ---------- Autenticación ---------- */
+    /* El servidor responde igual ante correo inexistente, contraseña incorrecta o
+       cuenta de otro rol (sin enumeración de cuentas) y bloquea tras 3 intentos. */
     async login(correo, contrasena, rolEsperado) {
-        await esperar(this.latencia);
-        const correoN = correo.trim().toLowerCase();
-        const usuarios = Store.leer('usuarios');
-        const anonimos = Store.leer('intentos_login');
-        const u = usuarios.find((x) => x.correo_institucional === correoN);
-
-        // Registro de intentos: el del usuario si existe; si no, uno anónimo por correo
-        let reg = u;
-        if (!reg) {
-            reg = anonimos.find((x) => x.correo === correoN);
-            if (!reg) {
-                reg = { correo: correoN, intentos_fallidos: 0, bloqueado_hasta: null };
-                anonimos.push(reg);
-            }
-        }
-        const guardar = () => {
-            if (u) Store.guardar('usuarios', usuarios);
-            else Store.guardar('intentos_login', anonimos);
-        };
-
-        if (reg.bloqueado_hasta && new Date(reg.bloqueado_hasta) > new Date()) {
-            throw new ApiError('BLOQUEADO', 'Demasiados intentos, debe esperar 2 minutos para volver a intentar.', { hasta: reg.bloqueado_hasta });
-        }
-        if (reg.bloqueado_hasta) { // el bloqueo ya venció
-            reg.intentos_fallidos = 0;
-            reg.bloqueado_hasta = null;
-        }
-
-        const hash = await hashTexto(contrasena);
-        const valido = !!u && u['contraseña_hash'] === hash && (!rolEsperado || u.rol === rolEsperado);
-
-        if (!valido) {
-            reg.intentos_fallidos += 1;
-            if (reg.intentos_fallidos >= CONFIG.MAX_INTENTOS) {
-                reg.bloqueado_hasta = new Date(Date.now() + CONFIG.BLOQUEO_MS).toISOString();
-                guardar();
-                throw new ApiError('BLOQUEADO', 'Demasiados intentos, debe esperar 2 minutos para volver a intentar.', { hasta: reg.bloqueado_hasta });
-            }
-            guardar();
-            throw new ApiError('CREDENCIALES', 'Credenciales incorrectas. Verifique su correo, su contraseña y el tipo de acceso seleccionado.', { restantes: CONFIG.MAX_INTENTOS - reg.intentos_fallidos });
-        }
-
-        // Solo quien ya demostró tener la contraseña y el rol correctos ve este aviso
-        if (!u.activo) {
-            throw new ApiError('INACTIVO', 'Su cuenta está deshabilitada. Contacte al administrador de la DVUS.');
-        }
-        u.intentos_fallidos = 0;
-        u.bloqueado_hasta = null;
-        Store.guardar('usuarios', usuarios);
-        return this._publico(u);
+        const { token, usuario } = await http('POST', '/auth/login', { correo, contrasena, rol: rolEsperado });
+        Token.guardar(token);
+        return usuario;
     },
 
-    async registrar({ nombre, correo, contrasena }) {
-        await esperar(this.latencia);
-        const usuarios = Store.leer('usuarios');
-        const correoN = correo.trim().toLowerCase();
-        if (usuarios.some((u) => u.correo_institucional === correoN)) {
-            throw new ApiError('DUPLICADO', 'Ya existe una cuenta con este correo institucional. Inicie sesión o use otro correo.');
-        }
-        const nuevo = {
-            _id: nuevoId(),
-            correo_institucional: correoN,
-            nombre: nombre.trim(),
-            rol: 'docente',
-            'contraseña_hash': await hashTexto(contrasena),
-            intentos_fallidos: 0,
-            bloqueado_hasta: null,
-            activo: true,
-            fecha_registro: new Date().toISOString()
-        };
-        usuarios.push(nuevo);
-        Store.guardar('usuarios', usuarios);
-        return this._publico(nuevo);
+    registrar({ nombre, correo, contrasena }) {
+        return http('POST', '/auth/registro', { nombre, correo, contrasena });
     },
 
-    async usuario(id) {
-        const u = Store.leer('usuarios').find((x) => x._id === id);
-        return u ? this._publico(u) : null;
+    /** Usuario de la sesión actual (valida el token en el servidor). */
+    yo() {
+        return http('GET', '/auth/yo');
     },
 
-    async usuarios() {
-        return Store.leer('usuarios').map((u) => this._publico(u));
+    /* ---------- Usuarios (administrador) ---------- */
+    usuarios() {
+        return http('GET', '/usuarios');
     },
 
-    async actualizarUsuario(id, cambios) {
-        const usuarios = Store.leer('usuarios');
-        const u = usuarios.find((x) => x._id === id);
-        if (!u) throw new ApiError('NO_EXISTE', 'El usuario no existe.');
-        Object.assign(u, cambios);
-        Store.guardar('usuarios', usuarios);
-        return this._publico(u);
-    },
-
-    _publico(u) {
-        const { ['contraseña_hash']: _omitido, ...resto } = u;
-        return resto;
+    /** Cambios permitidos: { activo } o { intentos_fallidos: 0, bloqueado_hasta: null } (desbloquear). */
+    actualizarUsuario(id, cambios) {
+        return http('PATCH', `/usuarios/${id}`, cambios);
     },
 
     /* ---------- Formularios ---------- */
     /** Formularios vigentes. `incluirEliminados` sirve para mostrar nombres en resultados históricos. */
-    async formularios({ incluirEliminados = false } = {}) {
-        return Store.leer('formularios')
-            .filter((f) => incluirEliminados || !f.eliminado)
-            .sort((a, b) => a.codigo.localeCompare(b.codigo));
+    formularios({ incluirEliminados = false } = {}) {
+        return http('GET', `/formularios${incluirEliminados ? '?incluirEliminados=1' : ''}`);
     },
 
-    /**
-     * Elimina un formulario y TODAS las preguntas que lo apoyan (activas o no).
-     * El formulario se conserva con `eliminado: true` para que los cuestionarios ya
-     * finalizados sigan mostrando su nombre; su código no se vuelve a usar.
-     */
-    async eliminarFormulario(codigo) {
-        await esperar(this.latencia);
-        const formularios = Store.leer('formularios');
-        const f = formularios.find((x) => x.codigo === codigo && !x.eliminado);
-        if (!f) throw new ApiError('NO_EXISTE', 'El formulario ya no existe.');
-        const otrosActivos = formularios.filter((x) => x.activo && !x.eliminado && x.codigo !== codigo).length;
-        if (!otrosActivos) throw new ApiError('ULTIMO', 'Debe quedar al menos un formulario disponible para recomendar.');
-
-        const preguntas = Store.leer('preguntas');
-        const quedan = preguntas.filter((p) => p.formulario_apoyado !== codigo);
-        Object.assign(f, { activo: false, eliminado: true, fecha_eliminacion: new Date().toISOString() });
-        Store.guardar('preguntas', quedan);
-        Store.guardar('formularios', formularios);
-        return { preguntasEliminadas: preguntas.length - quedan.length };
+    /** Solo nombre y descripción. */
+    actualizarFormulario(codigo, { nombre, descripcion }) {
+        return http('PATCH', `/formularios/${codigo}`, { nombre, descripcion });
     },
 
-    async actualizarFormulario(codigo, cambios) {
-        const lista = Store.leer('formularios');
-        const f = lista.find((x) => x.codigo === codigo);
-        if (!f) throw new ApiError('NO_EXISTE', 'El formulario no existe.');
-        Object.assign(f, cambios);
-        Store.guardar('formularios', lista);
-        return f;
+    /** Desactiva el formulario y las preguntas activas que lo apoyan (una sola operación en el servidor). */
+    desactivarFormulario(codigo) {
+        return http('POST', `/formularios/${codigo}/desactivar`);
+    },
+
+    /** Activa el formulario y las preguntas indicadas (de las que se apagaron con él, hasta 10). */
+    reactivarFormulario(codigo, ids = []) {
+        return http('POST', `/formularios/${codigo}/reactivar`, { ids });
+    },
+
+    /** Elimina el formulario (lógico) y TODAS las preguntas que lo apoyan. */
+    eliminarFormulario(codigo) {
+        return http('DELETE', `/formularios/${codigo}`);
     },
 
     async siguienteCodigoFormulario() {
-        const max = Store.leer('formularios').reduce((m, f) => Math.max(m, Number(f.codigo) || 0), 0);
-        return String(max + 1).padStart(3, '0');
+        return (await http('GET', '/formularios/siguiente-codigo')).codigo;
     },
 
     /* ---------- Borrador de formulario nuevo (solo puede existir uno) ----------
-       El formulario no existe para el resto del sistema (landing, docentes, cálculo)
-       hasta que tiene entre 5 y 10 preguntas y se crea con crearFormulario(). */
-    async borradorFormulario() {
-        try { return JSON.parse(localStorage.getItem('dvus_formulario_borrador')); }
-        catch { return null; }
+       El formulario no existe para el resto del sistema hasta que se crea con crearFormulario(). */
+    borradorFormulario() {
+        return http('GET', '/formularios/borrador');
     },
 
-    async guardarBorradorFormulario(borrador) {
-        localStorage.setItem('dvus_formulario_borrador', JSON.stringify({ ...borrador, fecha_modificacion: new Date().toISOString() }));
+    guardarBorradorFormulario(borrador) {
+        return http('PUT', '/formularios/borrador', borrador);
     },
 
-    async descartarBorradorFormulario() {
-        localStorage.removeItem('dvus_formulario_borrador');
+    descartarBorradorFormulario() {
+        return http('DELETE', '/formularios/borrador');
     },
 
-    /** Crea el formulario y sus preguntas (5 a 10) en una sola operación y elimina el borrador. */
-    async crearFormulario(borrador) {
-        await esperar(this.latencia);
-        const formularios = Store.leer('formularios');
-        const { MIN_PREGUNTAS_FORMULARIO: MIN, MAX_PREGUNTAS_FORMULARIO: MAX } = CONFIG;
-        if (!/^\d{3}$/.test(borrador.codigo)) throw new ApiError('CODIGO', 'El código debe tener 3 dígitos, por ejemplo 005.');
-        const mismoCodigo = formularios.find((f) => f.codigo === borrador.codigo);
-        if (mismoCodigo) {
-            throw new ApiError('DUPLICADO', mismoCodigo.eliminado
-                ? `El código ${borrador.codigo} perteneció a un formulario eliminado y no se puede reutilizar.`
-                : `Ya existe un formulario con el código ${borrador.codigo}.`);
-        }
-        const n = borrador.preguntas?.length || 0;
-        if (n < MIN || n > MAX) {
-            throw new ApiError('INCOMPLETO', `El formulario necesita entre ${MIN} y ${MAX} preguntas (tiene ${n}).`);
-        }
-        const ahora = new Date().toISOString();
-        formularios.push({
-            _id: nuevoId(),
-            codigo: borrador.codigo,
-            nombre: borrador.nombre.trim(),
-            descripcion: borrador.descripcion.trim(),
-            activo: true
-        });
-
-        const preguntas = Store.leer('preguntas');
-        let numero = preguntas.reduce((m, p) => Math.max(m, Number(p.codigo.replace(/\D/g, '')) || 0), 0);
-        let orden = preguntas.reduce((m, p) => Math.max(m, Number(p.orden) || 0), 0);
-        borrador.preguntas.forEach((q) => {
-            preguntas.push({
-                _id: nuevoId(),
-                codigo: 'P' + String(++numero).padStart(3, '0'),
-                texto_pregunta: q.texto_pregunta.trim().replace(/\s+/g, ' '),
-                orden: ++orden,
-                formulario_apoyado: borrador.codigo, // al crearlo, todas apoyan al formulario nuevo
-                respuesta_apoyo: q.respuesta_apoyo === 'no' ? 'no' : 'sí',
-                activo: true,
-                desactivada_por_formulario: null,
-                fecha_creacion: ahora,
-                fecha_modificacion: ahora
-            });
-        });
-
-        Store.guardar('formularios', formularios);
-        Store.guardar('preguntas', preguntas);
-        localStorage.removeItem('dvus_formulario_borrador');
-        return formularios.find((f) => f.codigo === borrador.codigo);
+    /** Crea el formulario y sus preguntas (5 a 10) en el servidor y elimina el borrador. */
+    crearFormulario(borrador) {
+        const { codigo, nombre, descripcion, preguntas } = borrador;
+        return http('POST', '/formularios', { codigo, nombre, descripcion, preguntas });
     },
 
     /* ---------- Preguntas ---------- */
-    async preguntas() {
-        return Store.leer('preguntas').sort((a, b) => a.orden - b.orden || a.codigo.localeCompare(b.codigo));
+    preguntas() {
+        return http('GET', '/preguntas');
     },
 
-    async preguntasActivas() {
-        return (await this.preguntas()).filter((p) => p.activo);
+    preguntasActivas() {
+        return http('GET', '/preguntas?activas=1');
     },
 
     async pregunta(id) {
-        return Store.leer('preguntas').find((p) => p._id === id) || null;
+        try {
+            return await http('GET', `/preguntas/${id}`);
+        } catch (err) {
+            if (err.codigo === 'NO_EXISTE') return null;
+            throw err;
+        }
     },
 
     async siguienteCodigo() {
-        // "Agregar la pregunta a la BD al id contador = max()+1" (DFD Banco de preguntas)
-        const max = Store.leer('preguntas').reduce((m, p) => Math.max(m, Number(p.codigo.replace(/\D/g, '')) || 0), 0);
-        return 'P' + String(max + 1).padStart(3, '0');
+        return (await http('GET', '/preguntas/siguiente-codigo')).codigo;
     },
 
-    async guardarPregunta(datos) {
-        await esperar(this.latencia);
-        const lista = Store.leer('preguntas');
-        const ahora = new Date().toISOString();
-        // Mínimo 5 / máximo 10 preguntas activas por formulario (solo se bloquea lo que empeora)
-        const despues = datos._id ? lista.map((p) => (p._id === datos._id ? { ...p, ...datos } : p)) : [...lista, datos];
-        const error = Reglas.validarCambio(lista, despues, Store.leer('formularios'));
-        if (error) throw new ApiError('RANGO', error);
-        // Una pregunta activada a mano deja de depender de la reactivación de su formulario
-        if (datos.activo || !datos._id) datos = { ...datos, desactivada_por_formulario: null };
-        if (datos._id) {
-            const p = lista.find((x) => x._id === datos._id);
-            if (!p) throw new ApiError('NO_EXISTE', 'La pregunta ya no existe en el banco.');
-            Object.assign(p, datos, { fecha_modificacion: ahora });
-            Store.guardar('preguntas', lista);
-            return p;
-        }
-        const nueva = {
-            ...datos,
-            _id: nuevoId(),
-            codigo: await this.siguienteCodigo(),
-            fecha_creacion: ahora,
-            fecha_modificacion: ahora
-        };
-        lista.push(nueva);
-        Store.guardar('preguntas', lista);
-        return nueva;
+    /** Crea (sin _id) o actualiza una pregunta. El servidor valida el rango 5–10 por formulario. */
+    guardarPregunta(datos) {
+        const { texto_pregunta, orden, formulario_apoyado, respuesta_apoyo, activo } = datos;
+        const cuerpo = { texto_pregunta, orden, formulario_apoyado, respuesta_apoyo, activo };
+        return datos._id ? http('PUT', `/preguntas/${datos._id}`, cuerpo) : http('POST', '/preguntas', cuerpo);
     },
 
-    async eliminarPregunta(id) {
-        await esperar(this.latencia);
-        const lista = Store.leer('preguntas');
-        const despues = lista.filter((p) => p._id !== id);
-        const error = Reglas.validarCambio(lista, despues, Store.leer('formularios'));
-        if (error) throw new ApiError('RANGO', error);
-        Store.guardar('preguntas', despues);
-    },
-
-    /**
-     * Desactiva varias preguntas a la vez al desactivar un formulario y las
-     * marca con el código de ese formulario para poder reactivarlas después.
-     */
-    async desactivarPreguntas(ids, codigoFormulario) {
-        const lista = Store.leer('preguntas');
-        const ahora = new Date().toISOString();
-        const conjunto = new Set(ids);
-        lista.forEach((p) => {
-            if (conjunto.has(p._id) && p.activo) {
-                p.activo = false;
-                p.desactivada_por_formulario = codigoFormulario;
-                p.fecha_modificacion = ahora;
-            }
-        });
-        Store.guardar('preguntas', lista);
+    eliminarPregunta(id) {
+        return http('DELETE', `/preguntas/${id}`);
     },
 
     /** Preguntas que se desactivaron junto con el formulario indicado. */
@@ -704,67 +336,42 @@ const Api = {
         return (await this.preguntas()).filter((p) => !p.activo && p.desactivada_por_formulario === codigoFormulario);
     },
 
-    /**
-     * Reactiva las preguntas indicadas y quita la marca de todas las que el
-     * formulario había desactivado (las que no caben quedan como inactivas normales).
-     */
-    async reactivarPreguntas(ids, codigoFormulario) {
-        const lista = Store.leer('preguntas');
-        const activasDelFormulario = Reglas.conteo(lista)[codigoFormulario] || 0;
-        if (activasDelFormulario + ids.length > CONFIG.MAX_PREGUNTAS_FORMULARIO) {
-            throw new ApiError('RANGO', `F-${codigoFormulario} puede tener como máximo ${CONFIG.MAX_PREGUNTAS_FORMULARIO} preguntas activas.`);
-        }
-        const ahora = new Date().toISOString();
-        const conjunto = new Set(ids);
-        lista.forEach((p) => {
-            if (p.desactivada_por_formulario !== codigoFormulario) return;
-            p.desactivada_por_formulario = null;
-            if (conjunto.has(p._id)) {
-                p.activo = true;
-                p.fecha_modificacion = ahora;
-            }
-        });
-        Store.guardar('preguntas', lista);
-    },
-
     /* ---------- Cuestionarios respondidos ---------- */
-    /* Los cuestionarios eliminados por el docente no se borran de la base:
-       quedan con `eliminado: true` (y estado "abandonado") para poder medir la
-       tasa de abandono. Todas las lecturas del docente los excluyen. */
-    async cuestionariosDe(usuarioId) {
-        return Store.leer('cuestionarios_respondidos')
-            .filter((c) => c.usuario_id === usuarioId && !c.eliminado)
-            .sort((a, b) => new Date(b.fecha_respuesta) - new Date(a.fecha_respuesta));
+    /* Los eliminados por el docente no se borran (eliminado: true) para la tasa de abandono;
+       el servidor los excluye de las lecturas del docente. */
+    cuestionariosDe() {
+        return http('GET', '/cuestionarios');
     },
 
     async cuestionario(id) {
-        return Store.leer('cuestionarios_respondidos').find((c) => c._id === id && !c.eliminado) || null;
+        try {
+            return await http('GET', `/cuestionarios/${id}`);
+        } catch (err) {
+            if (err.codigo === 'NO_EXISTE') return null;
+            throw err;
+        }
     },
 
     /** Todos los cuestionarios (incluidos los descartados), para el administrador. */
-    async todosLosCuestionarios() {
-        return Store.leer('cuestionarios_respondidos')
-            .sort((a, b) => new Date(b.fecha_respuesta) - new Date(a.fecha_respuesta));
+    todosLosCuestionarios() {
+        return http('GET', '/admin/cuestionarios');
     },
 
-    /** Oculta (eliminación lógica) un cuestionario sin finalizar del propio docente. */
-    async eliminarCuestionario(id, usuarioId) {
-        await esperar(this.latencia);
-        const lista = Store.leer('cuestionarios_respondidos');
-        const c = lista.find((x) => x._id === id && !x.eliminado);
-        if (!c || c.usuario_id !== usuarioId) throw new ApiError('NO_EXISTE', 'El cuestionario ya no existe.');
-        if (c.estado !== 'abandonado') throw new ApiError('FINALIZADO', 'Solo se pueden eliminar cuestionarios sin finalizar.');
-        c.eliminado = true;
-        c.fecha_eliminacion = new Date().toISOString();
-        Store.guardar('cuestionarios_respondidos', lista);
+    /** Eliminación lógica de un cuestionario propio sin finalizar. */
+    eliminarCuestionario(id) {
+        return http('DELETE', `/cuestionarios/${id}`);
     },
 
-    async guardarCuestionario(doc) {
-        const lista = Store.leer('cuestionarios_respondidos');
-        const i = lista.findIndex((c) => c._id === doc._id);
-        if (i >= 0) lista[i] = doc; else lista.push(doc);
-        Store.guardar('cuestionarios_respondidos', lista);
-        return doc;
+    /**
+     * Autoguardado y finalización. El servidor toma el texto de cada pregunta del banco
+     * y recalcula puntajes y recomendación (no confía en los del navegador).
+     */
+    guardarCuestionario(doc) {
+        return http('PUT', `/cuestionarios/${doc._id}`, {
+            titulo_trabajo: doc.titulo_trabajo,
+            respuestas: doc.respuestas.map(({ pregunta_codigo, respuesta }) => ({ pregunta_codigo, respuesta })),
+            estado: doc.estado
+        });
     }
 };
 
@@ -1038,24 +645,41 @@ function renderBarras(contenedor, cuestionario, formularios, { conDescripcion = 
 /* =====================================================================
    6. SESIÓN Y ROUTER
    ===================================================================== */
+/* La sesión es el JWT (Token, en sessionStorage). El usuario se pide al servidor una vez
+   (GET /auth/yo) y se reutiliza; si el token vence, cualquier llamada lo detecta (expirar). */
 const Sesion = {
     usuario: null,
 
     async cargar() {
-        const id = sessionStorage.getItem('dvus_sesion');
-        this.usuario = id ? await Api.usuario(id) : null;
-        if (this.usuario && !this.usuario.activo) this.cerrar();
+        if (!Token.leer()) { this.usuario = null; return null; }
+        if (this.usuario) return this.usuario;
+        try {
+            this.usuario = await Api.yo();
+        } catch (err) {
+            if (err.codigo !== 'SESION') throw err;
+            this.cerrar(); // token vencido: el router lleva al login si la ruta lo requiere
+        }
         return this.usuario;
     },
 
     iniciar(usuario) {
         this.usuario = usuario;
-        sessionStorage.setItem('dvus_sesion', usuario._id);
     },
 
     cerrar() {
         this.usuario = null;
-        sessionStorage.removeItem('dvus_sesion');
+        Token.borrar();
+    },
+
+    /** Token vencido o cuenta deshabilitada: limpia la sesión y vuelve al login del rol. */
+    expirar(mensaje) {
+        const rol = this.usuario?.rol;
+        const habiaSesion = !!Token.leer();
+        this.cerrar();
+        if (typeof Docente !== 'undefined') Docente.quiz = null;
+        if (!habiaSesion) return;
+        toast(mensaje, 'info');
+        Router.ir(rol === 'administrador' ? '#/login/administrador' : '#/login/docente');
     }
 };
 
@@ -2406,8 +2030,12 @@ const Admin = {
         });
         if (!ok) return;
 
-        await Api.desactivarPreguntas(relacionadas.map((p) => p._id), codigo);
-        await Api.actualizarFormulario(codigo, { activo: false });
+        try {
+            await Api.desactivarFormulario(codigo); // formulario + sus preguntas en una sola petición
+        } catch (err) {
+            toast(err.message, 'error');
+            return;
+        }
         toast(n
             ? `Formulario ${codigo} desactivado junto con ${n} ${n === 1 ? 'pregunta' : 'preguntas'}.`
             : `Formulario ${codigo} desactivado.`);
@@ -2426,7 +2054,12 @@ const Admin = {
         };
 
         if (!n) {
-            await Api.actualizarFormulario(codigo, { activo: true });
+            try {
+                await Api.reactivarFormulario(codigo, []);
+            } catch (err) {
+                toast(err.message, 'error');
+                return;
+            }
             toast(`Formulario ${codigo} activado.`);
             await avisoMinimo();
             await this.pintarFormularios();
@@ -2459,12 +2092,11 @@ const Admin = {
         if (!ok) return;
 
         try {
-            await Api.reactivarPreguntas(caben.map((p) => p._id), codigo);
+            await Api.reactivarFormulario(codigo, caben.map((p) => p._id));
         } catch (err) {
             toast(err.message, 'error');
             return;
         }
-        await Api.actualizarFormulario(codigo, { activo: true });
         if (noCaben.length) {
             toast(`Formulario ${codigo} activado con ${caben.length} de ${n} preguntas. ${noCaben.length} ${noCaben.length === 1 ? 'quedó inactiva' : 'quedaron inactivas'} por el límite de ${limite}.`, 'info');
         } else {
@@ -3101,6 +2733,7 @@ const Wizard = {
 
     async guardar() {
         clearTimeout(this.tGuardado);
+        if (!this.borrador) return; // ya se creó o se descartó
         await Api.guardarBorradorFormulario(this.borrador);
     },
 
@@ -3157,6 +2790,7 @@ const Wizard = {
                 return;
             }
         }
+        clearTimeout(this.tGuardado); // que un autoguardado pendiente no reviva el borrador
         try {
             const creado = await conCarga($('#wz-next'), () => Api.crearFormulario(b));
             this.borrador = null;
@@ -3165,7 +2799,7 @@ const Wizard = {
             setTimeout(() => Admin.pintarFormularios(creado.codigo), 80);
         } catch (err) {
             toast(err.message, 'error');
-            if (err.codigo === 'DUPLICADO' || err.codigo === 'CODIGO') { b.paso = 0; this.pintar('prev'); }
+            if (['DUPLICADO', 'CODIGO', 'DATOS'].includes(err.codigo)) { b.paso = 0; this.pintar('prev'); }
         }
     },
 
@@ -3279,9 +2913,15 @@ function initGlobal() {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarSidebar(); });
 }
 
+/* Un error de la API que ninguna vista atrapó (p. ej. el servidor apagado) se muestra
+   como aviso en vez de quedar solo en la consola. */
+window.addEventListener('unhandledrejection', (e) => {
+    if (!(e.reason instanceof ApiError)) return;
+    e.preventDefault();
+    if (e.reason.codigo !== 'SESION') toast(e.reason.message, 'error');
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
-    await sembrarDatos();
-    migrarDatos();
     Modal.init();
     initGlobal();
     initLanding();
@@ -3294,11 +2934,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     await Router.resolver();
 });
 
-/* Utilidades de consola para la demo */
+/* Utilidades de consola. Los datos de demostración se restauran en el backend:
+   cd backend && npm run seed:reset */
 window.DVUS = {
-    reiniciar() {
-        Object.keys(localStorage).filter((k) => k.startsWith('dvus_')).forEach((k) => localStorage.removeItem(k));
-        sessionStorage.removeItem('dvus_sesion');
+    cerrarSesion() {
+        Sesion.cerrar();
         location.hash = '#/';
         location.reload();
     },

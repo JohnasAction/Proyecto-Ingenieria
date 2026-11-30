@@ -3,3 +3,9 @@
 .claude/
 CLAUDE.md
 skills-lock.json
+
+# Backend: dependencias y variables de entorno (secretos)
+node_modules/
+.env
+.env.*
+!.env.example

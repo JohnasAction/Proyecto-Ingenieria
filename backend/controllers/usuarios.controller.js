@@ -1,0 +1,38 @@
+const Usuario = require('../models/Usuario');
+const ApiError = require('../utils/ApiError');
+const { idValido } = require('../utils/validar');
+
+/** GET /api/usuarios (admin) */
+async function listar(_req, res) {
+    const usuarios = await Usuario.find().sort({ fecha_registro: 1 });
+    res.json(usuarios);
+}
+
+/**
+ * PATCH /api/usuarios/:id (admin)
+ * Solo permite: { activo } para habilitar/deshabilitar, o
+ * { intentos_fallidos: 0, bloqueado_hasta: null } para desbloquear.
+ */
+async function actualizar(req, res) {
+    const id = idValido(req.params.id, 'El usuario no existe.');
+    const u = await Usuario.findById(id);
+    if (!u) throw ApiError.noExiste('El usuario no existe.');
+    const cambios = req.body || {};
+
+    if ('activo' in cambios) {
+        if (typeof cambios.activo !== 'boolean') throw ApiError.solicitud('El estado debe ser verdadero o falso.');
+        if (String(u._id) === String(req.usuario._id) && !cambios.activo) {
+            throw ApiError.conflicto('No puede deshabilitar su propia cuenta.');
+        }
+        u.activo = cambios.activo;
+    }
+    if ('intentos_fallidos' in cambios || 'bloqueado_hasta' in cambios) {
+        // Desbloquear: los únicos valores aceptados son los de reinicio
+        u.intentos_fallidos = 0;
+        u.bloqueado_hasta = null;
+    }
+    await u.save();
+    res.json(u);
+}
+
+module.exports = { listar, actualizar };
