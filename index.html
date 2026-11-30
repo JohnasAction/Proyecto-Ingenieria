@@ -3,180 +3,989 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Docente — Sistema DVUS</title>
+    <title>Sistema DVUS — UNAH Vinculación</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
     <script src="https://kit.fontawesome.com/7b3db987e5.js" crossorigin="anonymous"></script>
+    <script src="js/controlador.js" defer></script>
 </head>
 <body>
-    <main class="panel-docente">
-        <!-- Barra lateral -->
-        <aside class="sidebar">
-            <div class="sidebar-top">
-                <div class="logo-group">
-                    <div class="unah-shield">
-                        <div class="shield-inner">U</div>
-                    </div>
-                    <div class="logo-text">
-                        <p class="logo-title">Sistema DVUS</p>
-                        <p class="logo-subtitle">UNAH — Vinculación</p>
-                    </div>
-                </div>
 
-                <section id="border-bottom-profile"></section>
+    <!-- =====================================================
+         LANDING PAGE
+    ====================================================== -->
+    <div id="view-landing" class="view hide">
+        <header class="lp-nav">
+            <a href="#/" class="lp-brand" aria-label="Sistema DVUS, inicio">
+                <span class="lp-brand-mark">U</span>
+                <span class="lp-brand-text">
+                    <strong>UNAH</strong>
+                    <small>Vinculación</small>
+                </span>
+                <span class="lp-brand-divider" aria-hidden="true"></span>
+                <span class="lp-brand-name">Sistema DVUS</span>
+            </a>
+            <nav class="lp-links" aria-label="Secciones">
+                <button type="button" class="lp-link active" data-scroll="lp-hero">Inicio</button>
+                <button type="button" class="lp-link" data-scroll="lp-como">¿Cómo funciona?</button>
+                <button type="button" class="lp-link" data-scroll="lp-beneficios">Beneficios</button>
+            </nav>
+            <div class="lp-actions">
+                <a href="#/roles" class="btn-ghost">Iniciar sesión</a>
+                <a href="#/registro" class="btn-dark">Registrarse</a>
+            </div>
+        </header>
 
-                <div class="user-profile">
-                    <div class="avatar-circle">CM</div>
-                    <div class="user-names">
-                        <p class="user-name">Dr. Carlos Méndez</p>
-                        <p class="user-role">Docente Investigador</p>
-                    </div>
-                </div>
-
-                <nav class="nav-list">
-                    <a href="#" class="nav-item active">
-                        <i class="fa-solid fa-house selected"></i>
-                        <span>Inicio</span>
-                    </a>
-                    <a href="#" class="nav-item">
-                        <i class="fa-solid fa-clipboard-list unselected"></i>
-                        <span>Cuestionario</span>
-                    </a>
-                    <a href="#" class="nav-item">
-                        <i class="fa-solid fa-award unselected"></i>
-                        <span>Recomendaciones</span>
-                    </a>
-                </nav>
+        <section class="lp-hero" id="lp-hero">
+            <div class="lp-hero-copy">
+                <span class="lp-pill">Plataforma oficial UNAH</span>
+                <h1 class="lp-hero-title">Encuentra el formulario adecuado para tu actividad</h1>
+                <p class="lp-hero-text">Sistema DVUS te guía paso a paso para identificar el formulario correcto de vinculación universitaria en la UNAH. Simplifica tus trámites académicos hoy mismo.</p>
+                <a href="#/roles" class="btn-dark btn-lg">Comenzar ahora</a>
             </div>
 
-            <a href="#" class="nav-item nav-logout">
-                <i class="fa-solid fa-right-from-bracket unselected"></i>
-                <span>Cerrar sesión</span>
-            </a>
-        </aside>
-
-        <!-- Contenido principal de inicio-->
-        <section class="dashboard-main-home hide">
-            <header class="header-bar">
-                <h1 class="header-title">Bienvenido, Dr. Méndez</h1>
-            </header> 
-            
-            <!-- Esto es el header de cuando esta seleccionado inicio -->
-            <section class="hero-banner">
-                <div class="hero-content">
-                    <h2 class="hero-title">Encuentra el formulario adecuado para tu actividad de vinculación</h2>
-                    <p class="hero-text">Responde un breve cuestionario y el sistema identificará automáticamente el formulario correcto para registrar tu actividad.</p>
-                    <button type="button" class="btn-start">Iniciar cuestionario</button>
+            <!-- Vista previa animada del cuestionario (datos de la Prueba 1 del análisis) -->
+            <div class="lp-hero-visual" aria-hidden="true">
+                <div class="demo-ring"></div>
+                <div class="demo-card">
+                    <div class="demo-head">
+                        <span class="demo-step">Pregunta 6 de 20</span>
+                        <span class="demo-track-mini"><i style="width:30%"></i></span>
+                    </div>
+                    <p class="demo-question">¿Los estudiantes recibirán una calificación por esta actividad?</p>
+                    <div class="demo-options">
+                        <span class="demo-opt is-on"><i class="fa-solid fa-check"></i>Sí</span>
+                        <span class="demo-opt"><i class="fa-solid fa-xmark"></i>No</span>
+                    </div>
+                    <div class="demo-result">
+                        <p class="demo-result-label">Coincidencia por formulario</p>
+                        <div class="demo-bar" style="--v:20%"><span>001</span><div class="demo-bar-track"><i></i></div><b>20%</b></div>
+                        <div class="demo-bar" style="--v:60%"><span>002</span><div class="demo-bar-track"><i></i></div><b>60%</b></div>
+                        <div class="demo-bar" style="--v:40%"><span>003</span><div class="demo-bar-track"><i></i></div><b>40%</b></div>
+                        <div class="demo-bar is-win" style="--v:80%"><span>004</span><div class="demo-bar-track"><i></i></div><b>80%</b></div>
+                    </div>
+                    <div class="demo-foot">
+                        <i class="fa-solid fa-award"></i>
+                        <span>Recomendado: <strong>F-004 Prácticas Educativas</strong></span>
+                    </div>
                 </div>
-                <div class="compass-illustration">
-                    <i class="fa-regular fa-compass" style="font-size: 60px;"></i>
+            </div>
+        </section>
+
+        <section class="lp-section lp-alt" id="lp-que-es">
+            <div class="lp-what">
+                <div class="lp-diagram" aria-hidden="true">
+                    <svg viewBox="0 0 440 280" class="lp-diagram-svg">
+                        <path d="M98 62 C 170 62, 170 140, 220 140" />
+                        <path d="M98 218 C 170 218, 170 140, 220 140" />
+                        <path d="M342 62 C 270 62, 270 140, 220 140" />
+                        <path d="M342 218 C 270 218, 270 140, 220 140" />
+                    </svg>
+                    <span class="dg-doc" style="left:4%;top:12%">001</span>
+                    <span class="dg-doc" style="left:4%;top:68%">002</span>
+                    <span class="dg-doc" style="right:4%;top:12%">003</span>
+                    <span class="dg-doc" style="right:4%;top:68%">004</span>
+                    <span class="dg-core"><i class="fa-regular fa-compass"></i></span>
+                </div>
+                <div class="lp-what-copy">
+                    <span class="lp-eyebrow">Sobre la herramienta</span>
+                    <h2 class="lp-h2">¿Qué es Sistema DVUS?</h2>
+                    <p>El Sistema DVUS es la herramienta institucional de la UNAH diseñada especialmente para el cuerpo docente. Nuestra misión es guiarte de manera interactiva a través de un cuestionario ágil que analiza la naturaleza de tu proyecto o actividad de vinculación, recomendándote de forma automática el formulario oficial correcto.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-section" id="lp-como">
+            <div class="lp-center-head">
+                <span class="lp-eyebrow">Flujo del sistema</span>
+                <h2 class="lp-h2">¿Cómo funciona?</h2>
+            </div>
+            <ol class="lp-steps">
+                <li class="lp-step">
+                    <span class="lp-step-num">1</span>
+                    <h3>Regístrate</h3>
+                    <p>Crea tu cuenta en minutos utilizando tu correo de la UNAH.</p>
+                </li>
+                <li class="lp-step">
+                    <span class="lp-step-num">2</span>
+                    <h3>Responde el cuestionario</h3>
+                    <p>Completa preguntas sencillas de sí o no sobre los objetivos, alcance y beneficiarios de tu actividad de vinculación.</p>
+                </li>
+                <li class="lp-step">
+                    <span class="lp-step-num">3</span>
+                    <h3>Recibe tu recomendación</h3>
+                    <p>El sistema procesa tus respuestas e identifica el formulario idóneo de la DVUS con su porcentaje de coincidencia.</p>
+                </li>
+            </ol>
+        </section>
+
+        <section class="lp-section lp-alt" id="lp-beneficios">
+            <div class="lp-center-head">
+                <span class="lp-eyebrow">Ventajas para el docente</span>
+                <h2 class="lp-h2">Beneficios del Sistema</h2>
+            </div>
+            <div class="lp-benefits">
+                <article class="lp-benefit">
+                    <span class="lp-benefit-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <div>
+                        <h3>Facilidad de uso</h3>
+                        <p>Interfaz intuitiva y conversacional. No requieres conocimientos técnicos previos.</p>
+                    </div>
+                </article>
+                <article class="lp-benefit">
+                    <span class="lp-benefit-icon"><i class="fa-solid fa-bolt"></i></span>
+                    <div>
+                        <h3>Recomendación automática</h3>
+                        <p>Cada respuesta suma al formulario con el que coincide y el sistema te indica el de mayor porcentaje.</p>
+                    </div>
+                </article>
+                <article class="lp-benefit">
+                    <span class="lp-benefit-icon"><i class="fa-regular fa-clock"></i></span>
+                    <div>
+                        <h3>Ahorro de tiempo</h3>
+                        <p>Evita leer extensos manuales; encuentra el formulario correcto en cuestión de minutos.</p>
+                    </div>
+                </article>
+                <article class="lp-benefit">
+                    <span class="lp-benefit-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div>
+                        <h3>Menos rechazos</h3>
+                        <p>Registra tu actividad con el formulario correcto desde el primer intento y evita devoluciones.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="lp-section" id="lp-formularios">
+            <div class="lp-center-head">
+                <span class="lp-eyebrow">Formularios oficiales</span>
+                <h2 class="lp-h2">Tipos de Formularios</h2>
+            </div>
+            <div class="lp-forms" id="lp-forms"></div>
+        </section>
+
+        <section class="lp-cta">
+            <h2>¿Listo para encontrar tu formulario?</h2>
+            <p>Regístrate hoy mismo y gestiona tus actividades de vinculación de manera ágil y sin complicaciones.</p>
+            <a href="#/registro" class="btn-start btn-lg">Registrarse ahora</a>
+        </section>
+
+        <footer class="lp-footer">
+            <div class="lp-footer-top">
+                <div class="lp-footer-brand">
+                    <a href="#/" class="lp-brand lp-brand-light">
+                        <span class="lp-brand-mark">U</span>
+                        <span class="lp-brand-text"><strong>UNAH</strong><small>Vinculación</small></span>
+                    </a>
+                    <p>Dirección de Vinculación Universidad Sociedad (DVUS). Universidad Nacional Autónoma de Honduras.</p>
+                </div>
+                <div class="lp-footer-col">
+                    <h4>Enlaces</h4>
+                    <button type="button" data-scroll="lp-hero">Inicio</button>
+                    <button type="button" data-scroll="lp-como">¿Cómo funciona?</button>
+                    <button type="button" data-scroll="lp-beneficios">Beneficios</button>
+                </div>
+                <div class="lp-footer-col">
+                    <h4>Contacto</h4>
+                    <a href="mailto:vinculacion@unah.edu.hn">vinculacion@unah.edu.hn</a>
+                    <span>Tegucigalpa, Honduras</span>
+                </div>
+            </div>
+            <div class="lp-footer-bottom">
+                <span>© 2026 Sistema DVUS — UNAH. Todos los derechos reservados.</span>
+                <span class="lp-footer-legal"><a href="#/">Políticas de privacidad</a><a href="#/">Términos de servicio</a></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =====================================================
+         SELECCIÓN DE ROL
+    ====================================================== -->
+    <div id="view-roles" class="view auth-bg hide">
+        <i class="fa-solid fa-sun auth-watermark" aria-hidden="true"></i>
+        <div class="roles-content">
+            <div class="roles-header">
+                <div class="auth-shield"><span>U</span></div>
+                <h1 class="auth-title auth-title-light">Sistema DVUS</h1>
+                <p class="roles-subtitle">Seleccione cómo desea ingresar al sistema</p>
+            </div>
+            <div class="roles-row">
+                <a href="#/login/docente" class="role-card">
+                    <div class="role-photo role-photo-docente">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                    </div>
+                    <div class="role-details">
+                        <h2 class="role-title">Docente</h2>
+                        <p class="role-sub">Responda el cuestionario de orientación y obtenga el formulario de vinculación que corresponde a su actividad.</p>
+                        <span class="role-badge"><i class="fa-regular fa-envelope"></i>@unah.edu.hn</span>
+                    </div>
+                    <div class="role-footer">
+                        <span>Ingresar como docente</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </a>
+                <a href="#/login/administrador" class="role-card">
+                    <div class="role-photo role-photo-admin">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div class="role-details">
+                        <h2 class="role-title">Administrador</h2>
+                        <p class="role-sub">Gestione el banco de preguntas, la lógica de puntaje y el catálogo de formularios de la DVUS.</p>
+                        <span class="role-badge"><i class="fa-regular fa-envelope"></i>@unah.edu.hn</span>
+                    </div>
+                    <div class="role-footer">
+                        <span>Ingresar como administrador</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </a>
+            </div>
+            <a href="#/" class="auth-back"><i class="fa-solid fa-arrow-left"></i> Volver a la página principal</a>
+        </div>
+        <p class="auth-footer">© 2026 UNAH — Dirección de Vinculación Universidad-Sociedad</p>
+    </div>
+
+    <!-- =====================================================
+         LOGIN (docente / administrador)
+    ====================================================== -->
+    <div id="view-login" class="view auth-bg hide">
+        <i class="fa-solid fa-sun auth-watermark" aria-hidden="true"></i>
+        <div class="auth-frame">
+            <form class="auth-card" id="login-form" novalidate>
+                <div class="auth-logo">
+                    <div class="auth-shield"><span>U</span></div>
+                    <h1 class="auth-title">Sistema DVUS</h1>
+                    <p class="auth-sub">Dirección de Vinculación Universidad-Sociedad</p>
+                </div>
+                <p class="auth-role-badge" id="login-role-badge">Acceso Docente</p>
+
+                <div class="field">
+                    <label for="login-email">Correo institucional</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input id="login-email" type="email" autocomplete="username" placeholder="ejemplo@unah.edu.hn" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="login-password">Contraseña</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
+                        <button type="button" class="eye-toggle" data-action="toggle-password" aria-label="Mostrar contraseña"><i class="fa-regular fa-eye-slash"></i></button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-start btn-block" id="login-submit">Iniciar sesión</button>
+
+                <div class="auth-links">
+                    <button type="button" class="link-plain" data-action="forgot-password">¿Olvidaste tu contraseña?</button>
+                    <p id="login-register-link">¿Eres nuevo? <a href="#/registro" class="link-gold">Regístrate</a></p>
+                    <a href="#/roles" class="link-plain">Volver a selección de rol</a>
+                </div>
+            </form>
+            <div class="auth-alerts" id="login-alerts" aria-live="assertive"></div>
+        </div>
+        <p class="auth-footer">© 2026 UNAH — Dirección de Vinculación Universidad-Sociedad</p>
+    </div>
+
+    <!-- =====================================================
+         REGISTRO
+    ====================================================== -->
+    <div id="view-registro" class="view auth-bg hide">
+        <i class="fa-solid fa-sun auth-watermark" aria-hidden="true"></i>
+        <div class="auth-frame auth-frame-wide">
+            <form class="auth-card" id="registro-form" novalidate>
+                <div class="auth-logo">
+                    <div class="auth-shield"><span>U</span></div>
+                    <h1 class="auth-title">Sistema DVUS</h1>
+                    <p class="auth-sub">Dirección de Vinculación Universidad-Sociedad</p>
+                </div>
+
+                <div class="field">
+                    <label for="reg-nombre">Nombre completo</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-user"></i>
+                        <input id="reg-nombre" type="text" autocomplete="name" placeholder="Ej. Juan Carlos Pérez" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="reg-email">Correo institucional</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input id="reg-email" type="email" autocomplete="email" placeholder="ejemplo@unah.edu.hn" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="reg-password">Contraseña</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input id="reg-password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required>
+                        <button type="button" class="eye-toggle" data-action="toggle-password" aria-label="Mostrar contraseña"><i class="fa-regular fa-eye-slash"></i></button>
+                    </div>
+                    <div class="pass-meter" id="pass-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="field">
+                    <label for="reg-password2">Confirmar contraseña</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input id="reg-password2" type="password" autocomplete="new-password" placeholder="Repita la contraseña" required>
+                        <button type="button" class="eye-toggle" data-action="toggle-password" aria-label="Mostrar contraseña"><i class="fa-regular fa-eye-slash"></i></button>
+                    </div>
+                </div>
+
+                <label class="check-row">
+                    <input type="checkbox" id="reg-terms">
+                    <span class="check-box"><i class="fa-solid fa-check"></i></span>
+                    <span>Acepto los <a href="#/registro" class="link-plain">términos y condiciones</a> y la <a href="#/registro" class="link-plain">política de privacidad</a></span>
+                </label>
+
+                <button type="submit" class="btn-start btn-block" id="registro-submit">Crear cuenta</button>
+
+                <div class="auth-links">
+                    <p>¿Ya tienes una cuenta? <a href="#/login/docente" class="link-gold">Inicia sesión</a></p>
+                </div>
+            </form>
+            <div class="auth-alerts" id="registro-alerts" aria-live="assertive"></div>
+        </div>
+        <p class="auth-footer">© 2026 UNAH — Dirección de Vinculación Universidad-Sociedad</p>
+    </div>
+
+    <!-- =====================================================
+         PANEL DOCENTE
+    ====================================================== -->
+    <div id="view-docente" class="view hide">
+        <main class="panel-docente">
+            <!-- Barra lateral -->
+            <aside class="sidebar" id="sidebar-docente">
+                <div class="sidebar-top">
+                    <div class="logo-group">
+                        <div class="unah-shield">
+                            <div class="shield-inner">U</div>
+                        </div>
+                        <div class="logo-text">
+                            <p class="logo-title">Sistema DVUS</p>
+                            <p class="logo-subtitle">UNAH — Vinculación</p>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-divider"></div>
+
+                    <div class="user-profile">
+                        <div class="avatar-circle" data-user="iniciales">--</div>
+                        <div class="user-names">
+                            <p class="user-name" data-user="nombre">—</p>
+                            <p class="user-role">Docente</p>
+                        </div>
+                    </div>
+
+                    <nav class="nav-list" aria-label="Menú docente">
+                        <a href="#/docente/inicio" class="nav-item" data-nav="inicio">
+                            <i class="fa-solid fa-house"></i>
+                            <span>Inicio</span>
+                        </a>
+                        <a href="#/docente/cuestionario" class="nav-item" data-nav="cuestionario">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                            <span>Cuestionario</span>
+                        </a>
+                        <a href="#/docente/recomendaciones" class="nav-item" data-nav="recomendaciones">
+                            <i class="fa-solid fa-award"></i>
+                            <span>Recomendaciones</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <button type="button" class="nav-item nav-logout" data-action="logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Cerrar sesión</span>
+                </button>
+            </aside>
+            <div class="sidebar-scrim" data-action="close-sidebar"></div>
+
+            <section class="app-main">
+                <header class="header-bar">
+                    <button type="button" class="menu-toggle" data-action="toggle-sidebar" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+                    <div class="header-text">
+                        <h1 class="header-title" id="dv-title">Bienvenido</h1>
+                        <p class="header-subtitle" id="dv-subtitle"></p>
+                    </div>
+                </header>
+
+                <div class="app-body">
+                    <!-- ---------- Inicio ---------- -->
+                    <section class="panel-view dashboard-main-home" id="dv-inicio">
+                        <section class="hero-banner">
+                            <div class="hero-content">
+                                <h2 class="hero-title">Encuentra el formulario adecuado para tu actividad de vinculación</h2>
+                                <p class="hero-text">Responde un breve cuestionario y el sistema identificará automáticamente el formulario correcto para registrar tu actividad.</p>
+                                <a href="#/docente/cuestionario" class="btn-start">Iniciar cuestionario</a>
+                            </div>
+                            <div class="compass-illustration">
+                                <i class="fa-regular fa-compass"></i>
+                            </div>
+                        </section>
+
+                        <div class="dashboard-body">
+                            <section class="dash-card">
+                                <div class="dash-card-head">
+                                    <h3>Última recomendación</h3>
+                                    <a href="#/docente/recomendaciones" class="link-plain">Ver historial</a>
+                                </div>
+                                <div id="dash-ultima"></div>
+                            </section>
+                            <section class="dash-card">
+                                <div class="dash-card-head">
+                                    <h3>Cuestionarios sin finalizar</h3>
+                                    <a href="#/docente/cuestionario" class="link-plain">Ver todos</a>
+                                </div>
+                                <div id="dash-pendientes" class="saved-list"></div>
+                            </section>
+                        </div>
+                    </section>
+
+                    <!-- ---------- Cuestionario: título + guardados ---------- -->
+                    <section class="panel-view dashboard-main-questionnaire" id="dv-cuestionario">
+                        <section class="saved-block hide" id="saved-block">
+                            <div class="saved-head">
+                                <h2 class="section-title">Continúa donde lo dejaste</h2>
+                                <p class="section-sub">Tu avance se guarda con cada respuesta.</p>
+                            </div>
+                            <div class="saved-list" id="saved-list"></div>
+                        </section>
+
+                        <div id="questionnaire-container">
+                            <form class="title-questionnaire-input" id="title-form" novalidate>
+                                <h2 class="header-title">Antes de comenzar</h2>
+                                <p class="muted-text">Para guiarle hacia el formulario de vinculación correcto, requerimos registrar la información básica de su proyecto.</p>
+                                <div class="border-questionnaire"></div>
+                                <label for="project-title" class="obligatorio field-title">Título del trabajo o actividad</label>
+                                <input id="project-title" type="text" maxlength="160" placeholder="Ej: Diagnóstico comunitario en La Paz, Comayagua">
+                                <p class="field-hint" id="project-title-hint">Ingrese un título descriptivo que identifique su actividad de vinculación. Este título aparecerá en su recomendación y en el historial.</p>
+                                <div class="border-questionnaire"></div>
+                                <div id="buttons-questionnaire">
+                                    <a href="#/docente/inicio" class="btn-cancel">Cancelar</a>
+                                    <button type="submit" class="btn-start">Continuar al cuestionario</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- ---------- Cuestionario: preguntas ---------- -->
+                    <section class="panel-view dashboard-main-questionnaire-questions" id="dv-preguntas">
+                        <div id="questionnaire-questions-container">
+                            <section class="title-questionnaire-questions">
+                                <div id="icon-questionnaire-questions">
+                                    <i class="fa-solid fa-tag fa-lg"></i>
+                                </div>
+                                <div id="section-title-questionnaire-questions">
+                                    <p class="tq-label">Trabajo:</p>
+                                    <p class="tq-value" id="quiz-titulo">—</p>
+                                </div>
+                            </section>
+
+                            <section class="questionnaire-progress">
+                                <div class="progress-header">
+                                    <div class="progress-step">
+                                        <span class="progress-question">Pregunta <span id="progress-current">1</span> de <span id="progress-total">20</span></span>
+                                    </div>
+                                    <span class="progress-percent"><span id="progress-percent-value">0</span>% completado</span>
+                                </div>
+                                <div class="progress-track" id="progress-bar" role="progressbar" aria-label="Progreso del cuestionario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                    <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+                                </div>
+                            </section>
+
+                            <section class="question-card" id="question-card">
+                                <div class="question-top">
+                                    <span class="question-code" id="question-code">P001</span>
+                                    <button type="button" class="btn-exit" data-action="exit-quiz">
+                                        Salir del cuestionario
+                                        <i class="fa-regular fa-circle-xmark"></i>
+                                    </button>
+                                </div>
+
+                                <div class="question-stage" id="question-stage">
+                                    <h2 class="question-title" id="question-title">—</h2>
+
+                                    <div class="question-options" role="radiogroup" aria-labelledby="question-title">
+                                        <label class="option-card">
+                                            <input type="radio" name="question-answer" value="sí" class="option-input">
+                                            <span class="option-icon"><i class="fa-solid fa-check"></i></span>
+                                            <span class="option-text">
+                                                <span class="option-title">Sí</span>
+                                                <span class="option-description">Esta característica describe mi actividad de vinculación.</span>
+                                            </span>
+                                            <kbd class="option-key">S</kbd>
+                                        </label>
+
+                                        <label class="option-card">
+                                            <input type="radio" name="question-answer" value="no" class="option-input">
+                                            <span class="option-icon"><i class="fa-solid fa-xmark"></i></span>
+                                            <span class="option-text">
+                                                <span class="option-title">No</span>
+                                                <span class="option-description">Esta característica no aplica a mi actividad de vinculación.</span>
+                                            </span>
+                                            <kbd class="option-key">N</kbd>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="question-actions">
+                                    <button type="button" class="btn-outline" id="btn-prev-question">Anterior</button>
+                                    <button type="button" class="btn-start" id="btn-next-question" disabled>Siguiente</button>
+                                </div>
+                            </section>
+                        </div>
+                    </section>
+
+                    <!-- ---------- Resultado del cuestionario ---------- -->
+                    <section class="panel-view results-body" id="dv-resultado">
+                        <article class="winner-card">
+                            <div class="winner-top">
+                                <span class="winner-badge"><i class="fa-solid fa-award"></i> <span id="res-badge">Formulario recomendado</span></span>
+                                <span class="match-pill" id="res-match">0% de coincidencia</span>
+                            </div>
+                            <div class="winner-title">
+                                <span class="winner-code" id="res-code">F-000</span>
+                                <h2 class="winner-name" id="res-name">—</h2>
+                            </div>
+                            <p class="winner-desc" id="res-desc"></p>
+
+                            <div class="comparison">
+                                <h3 class="comparison-title">Comparación entre formularios</h3>
+                                <div class="tie-alert hide" id="res-tie">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <p id="res-tie-text"></p>
+                                </div>
+                                <div class="bars" id="res-bars"></div>
+                            </div>
+
+                            <div class="cta-row">
+                                <a href="#/docente/cuestionario" class="btn-outline"><i class="fa-solid fa-rotate"></i> Realizar otro cuestionario</a>
+                                <a href="#/docente/recomendaciones" class="btn-start" id="res-detail-link">Ver detalle de la recomendación</a>
+                            </div>
+                        </article>
+                    </section>
+
+                    <!-- ---------- Sin recomendación clara ---------- -->
+                    <section class="panel-view" id="dv-sin-resultado">
+                        <div class="state-card">
+                            <span class="state-icon state-icon-warn"><i class="fa-solid fa-file-circle-question"></i></span>
+                            <h2 class="state-title">No se encontró una recomendación clara</h2>
+                            <p class="state-text">Ninguna de sus respuestas coincide con las características de los formularios 001 a 004, por lo que el formulario no está dentro de las opciones a decidir. Revise sus respuestas o consulte directamente con la DVUS.</p>
+                            <div class="state-actions">
+                                <button type="button" class="btn-start" data-action="repeat-quiz"><i class="fa-solid fa-rotate"></i> Repetir cuestionario</button>
+                                <a href="mailto:vinculacion@unah.edu.hn?subject=Consulta%20sobre%20formulario%20de%20vinculaci%C3%B3n" class="btn-outline"><i class="fa-regular fa-envelope"></i> Contactar DVUS</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ---------- Historial de recomendaciones ---------- -->
+                    <section class="panel-view" id="dv-historial">
+                        <div class="toolbar">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" id="hist-search" placeholder="Buscar por título de trabajo o actividad..." aria-label="Buscar recomendaciones">
+                            </div>
+                            <div class="select-box">
+                                <select id="hist-form" aria-label="Filtrar por formulario">
+                                    <option value="">Formulario: Todos</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="select-box">
+                                <select id="hist-sort" aria-label="Ordenar">
+                                    <option value="recientes">Ordenar por: Más recientes</option>
+                                    <option value="antiguos">Ordenar por: Más antiguos</option>
+                                    <option value="coincidencia">Ordenar por: Mayor coincidencia</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                        </div>
+                        <div class="history-list" id="hist-list"></div>
+                        <div class="pagination-row" id="hist-pagination"></div>
+                    </section>
+
+                    <!-- ---------- Historial vacío ---------- -->
+                    <section class="panel-view" id="dv-historial-vacio">
+                        <div class="state-card">
+                            <span class="state-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+                            <h2 class="state-title">No hay cuestionarios completados</h2>
+                            <p class="state-text">Aún no has realizado ningún cuestionario. Inicia uno para recibir tu primera recomendación de formulario de vinculación.</p>
+                            <div class="state-actions">
+                                <a href="#/docente/cuestionario" class="btn-start"><i class="fa-regular fa-circle-play"></i> Iniciar mi primer cuestionario</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ---------- Detalle de recomendación ---------- -->
+                    <section class="panel-view" id="dv-detalle">
+                        <div class="detail-wrap" id="detail-printable">
+                            <a href="#/docente/recomendaciones" class="back-link no-print"><i class="fa-solid fa-arrow-left"></i> Volver al historial</a>
+
+                            <section class="detail-work">
+                                <p class="detail-kicker">Trabajo evaluado</p>
+                                <h2 class="detail-work-title" id="det-titulo">—</h2>
+                                <p class="detail-date"><i class="fa-regular fa-clock"></i> <span id="det-fecha"></span></p>
+                            </section>
+
+                            <div class="detail-grid">
+                                <article class="detail-card detail-reco">
+                                    <div class="detail-card-head">
+                                        <h3>Recomendación del sistema</h3>
+                                        <span class="match-pill" id="det-match">0% coincidencia</span>
+                                    </div>
+                                    <h4 class="detail-form-title" id="det-form"></h4>
+                                    <div class="tie-alert hide" id="det-tie">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        <p id="det-tie-text"></p>
+                                    </div>
+                                    <p class="detail-desc" id="det-desc"></p>
+                                    <div class="detail-steps">
+                                        <p class="detail-steps-title">Próximos pasos recomendados</p>
+                                        <ol id="det-steps"></ol>
+                                    </div>
+                                </article>
+
+                                <article class="detail-card">
+                                    <div class="detail-card-head">
+                                        <h3>Análisis de afinidades</h3>
+                                    </div>
+                                    <div class="affinity-list" id="det-bars"></div>
+                                    <p class="detail-footnote">Cada pregunta apoya a un solo formulario. Cada formulario se mide sobre 100 %, repartido entre las preguntas que lo apoyan (con 5 preguntas, cada una vale 20 %).</p>
+                                </article>
+                            </div>
+
+                            <details class="answers-box">
+                                <summary><span>Respuestas registradas</span> <span class="answers-count" id="det-count"></span><i class="fa-solid fa-chevron-down"></i></summary>
+                                <ol class="answers-list" id="det-answers"></ol>
+                            </details>
+
+                            <div class="detail-actions no-print">
+                                <button type="button" class="btn-start" data-action="download-reco"><i class="fa-solid fa-download"></i> Descargar recomendación</button>
+                                <a href="#/docente/cuestionario" class="btn-outline"><i class="fa-solid fa-rotate"></i> Realizar otro cuestionario</a>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </section>
+        </main>
+    </div>
 
-            
-        </section>
-
-        <!-- Contenido principal de cuestionario -->
-        <section class = "dashboard-main-questionnaire hide">
-            <!-- Esto es el header de cuando esta seleccionado cuestionaro -->
-            <header class="header-bar">
-                <h1 class="header-title">Cuestionario de Diagnóstico</h1>
-                <p style="color: var(--gris-texto)">Encuentra el formulario ideal para tu proyecto</p>
-            </header>
-
-            <div id ="questionnaire-container">
-                <section class="title-questionnaire-input">
-                    <h2 class ="header-title">Antes de comenzar</h2>
-                    <p style="color:#494949;">Para guiarle hacia el formulario de vinculación correcto, requerimos registrar la información básica de su proyecto.</p>
-                    <section id="border-questionnaire"></section>
-                    <label for="project-title" class="obligatorio" style="font-size: 20px; font-weight: 600; color: #333;">Título del trabajo o actividad</label>
-                    <input id="project-title" type="text" placeholder="Ej: Diagnóstico comunitario en la paz, Comayagua">
-                    <p style="font-size: 14px; color: #666;">Ingrese un título descriptivo que identifique su actividad de vinculación. Este título aparecerá en su recomendación y en el historial.</p>
-                    <section id="border-questionnaire"></section>
-                    <div id="buttons-questionnaire">
-                        <button type="button" class="btn-cancel">Cancelar</button>
-                        <button type="button" class="btn-start">Continuar al cuestionario</button>
-                    </div>
-                </section>
-            </div>
-            
-        </section>
-
-        <!-- Contenido principal de Cuestionario-preguntas -->
-         <section class = "dashboard-main-questionnaire-questions">
-            <!-- Esto es el header de cuando esta seleccionado cuestionaro -->
-            <header class="header-bar">
-                <h1 class="header-title">Cuestionario de Diagnóstico</h1>
-                <p style="color: var(--gris-texto)">Encuentra el formulario ideal para tu proyecto</p>
-            </header>
-
-            <div id ="questionnaire-questions-container">
-                <section class ="title-questionnaire-questions">
-                    <div id = "icon-questionnaire-questions">
-                        <i class="fa-solid fa-tag fa-lg"></i>
-                    </div>
-                    <div id = "section-title-questionnaire-questions">
-                        <p style="color: var(--gris-texto); font-size: 16px; font-weight: 600;">Trabajo:</p>
-                        <p style="color:#494949;">Diagnóstico comunitario en la paz, Comayagua</p>
-                    </div>
-
-                </section>
-
-                <!-- Barra de progreso del cuestionario -->
-                <section class="questionnaire-progress" id="questionnaire-progress">
-                    <div class="progress-header">
-                        <div class="progress-step">
-                            <span class="progress-question">Pregunta <span id="progress-current">3</span> de <span id="progress-total">10</span></span>
+    <!-- =====================================================
+         PANEL ADMINISTRADOR
+    ====================================================== -->
+    <div id="view-admin" class="view hide">
+        <main class="panel-docente panel-admin">
+            <aside class="sidebar sidebar-admin" id="sidebar-admin">
+                <div class="sidebar-top">
+                    <div class="logo-group">
+                        <div class="unah-shield">
+                            <div class="shield-inner">U</div>
                         </div>
-                        <span class="progress-percent"><span id="progress-percent-value">30</span>% completado</span>
+                        <div class="logo-text">
+                            <p class="logo-title">Sistema DVUS</p>
+                            <p class="logo-subtitle">Panel de control</p>
+                        </div>
                     </div>
-                    <div class="progress-track" id="progress-bar" role="progressbar" aria-label="Progreso del cuestionario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
-                        <div class="progress-fill" id="progress-fill" style="width: 30%;"></div>
+
+                    <div class="sidebar-divider"></div>
+
+                    <nav class="nav-list" aria-label="Menú administrador">
+                        <a href="#/admin/preguntas" class="nav-item" data-nav="preguntas">
+                            <i class="fa-solid fa-database"></i>
+                            <span>Banco de preguntas</span>
+                        </a>
+                        <a href="#/admin/formularios" class="nav-item" data-nav="formularios">
+                            <i class="fa-regular fa-file-lines"></i>
+                            <span>Formularios</span>
+                        </a>
+                        <a href="#/admin/usuarios" class="nav-item" data-nav="usuarios">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Usuarios</span>
+                        </a>
+                        <a href="#/admin/respuestas" class="nav-item" data-nav="respuestas">
+                            <i class="fa-solid fa-list-check"></i>
+                            <span>Respuestas</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <div class="sidebar-bottom">
+                    <div class="user-profile">
+                        <div class="avatar-circle" data-user="iniciales">--</div>
+                        <div class="user-names">
+                            <p class="user-name" data-user="nombre">—</p>
+                            <p class="user-role">Administrador</p>
+                        </div>
+                    </div>
+                    <button type="button" class="nav-item nav-logout" data-action="logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </div>
+            </aside>
+            <div class="sidebar-scrim" data-action="close-sidebar"></div>
+
+            <section class="app-main admin-main">
+                <div class="admin-topbar">
+                    <button type="button" class="menu-toggle" data-action="toggle-sidebar" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button>
+                    <span>Sistema DVUS — Panel de control</span>
+                </div>
+
+                <!-- ---------- Banco de preguntas ---------- -->
+                <section class="panel-view admin-view" id="ad-preguntas">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Banco de Preguntas</h1>
+                            <p class="page-sub">Gestión de las preguntas orientadoras y su lógica de puntaje para los formularios de vinculación de la DVUS.</p>
+                        </div>
+                        <a href="#/admin/preguntas/nueva" class="btn-start"><i class="fa-solid fa-circle-plus"></i> Agregar pregunta</a>
+                    </div>
+
+                    <div class="bank-stats" id="bank-stats"></div>
+
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="bank-search" placeholder="Buscar por texto o código..." aria-label="Buscar preguntas">
+                        </div>
+                        <div class="select-box">
+                            <select id="bank-status" aria-label="Filtrar por estado">
+                                <option value="">Estado: Todos</option>
+                                <option value="activa">Estado: Activas</option>
+                                <option value="inactiva">Estado: Inactivas</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-code">Código</th>
+                                        <th>Texto de la pregunta</th>
+                                        <th class="col-form">Formulario</th>
+                                        <th class="col-status">Estado</th>
+                                        <th class="col-date">Última modificación</th>
+                                        <th class="col-actions">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bank-rows"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-pagination" id="bank-pagination"></div>
                     </div>
                 </section>
 
-                <!-- Pregunta actual del cuestionario -->
-                <section class="question-card" id="question-card">
-                    <div class="question-top">
-                        <button type="button" class="btn-exit" id="btn-exit-questionnaire">
-                            Salir del cuestionario
-                            <i class="fa-regular fa-circle-xmark"></i>
-                        </button>
+                <!-- ---------- Agregar / editar pregunta ---------- -->
+                <section class="panel-view admin-view" id="ad-editar">
+                    <div class="breadcrumb-area">
+                        <nav class="breadcrumbs" aria-label="Ruta">
+                            <a href="#/admin/preguntas">Banco de preguntas</a>
+                            <i class="fa-solid fa-chevron-right"></i>
+                            <span id="edit-crumb">Editar pregunta</span>
+                        </nav>
+                        <div class="page-header">
+                            <div>
+                                <h1 class="page-title" id="edit-title">Editar Pregunta</h1>
+                                <p class="page-sub">Modifique el texto, el estado y el formulario de vinculación que apoya la pregunta.</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <h2 class="question-title" id="question-title">¿La actividad involucra la prestación de servicios técnicos o profesionales a comunidades o instituciones externas?</h2>
+                    <form class="form-card" id="edit-form" novalidate>
+                        <section class="form-section">
+                            <h2 class="form-section-title">Información de la pregunta</h2>
+                            <div class="fields-row">
+                                <div class="field field-sm">
+                                    <label for="edit-codigo">Código</label>
+                                    <input id="edit-codigo" type="text" readonly>
+                                </div>
+                                <div class="field field-sm">
+                                    <label for="edit-orden">Orden</label>
+                                    <input id="edit-orden" type="number" min="1" step="1">
+                                </div>
+                                <div class="field field-sm">
+                                    <span class="field-label">Estado</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="edit-activo">
+                                        <span class="switch-bg"><i></i></span>
+                                        <span class="switch-text" id="edit-activo-text">Activa</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="edit-texto" class="obligatorio">Texto de la pregunta</label>
+                                <textarea id="edit-texto" rows="3" maxlength="300" placeholder="Escriba la pregunta tal como la verá el docente. Debe poder responderse con sí o no."></textarea>
+                                <p class="field-error hide" id="edit-texto-error"></p>
+                            </div>
+                        </section>
 
-                    <div class="question-options" id="question-options" role="radiogroup" aria-labelledby="question-title">
-                        <label class="option-card">
-                            <input type="radio" name="question-answer" value="si" class="option-input" checked>
-                            <span class="option-icon"><i class="fa-solid fa-check"></i></span>
-                            <span class="option-text">
-                                <span class="option-title">Sí, involucra prestación de servicios</span>
-                                <span class="option-description">Servicios de laboratorio, consultoría técnica, diagnósticos especializados, capacitaciones específicas o dictámenes.</span>
-                            </span>
-                        </label>
+                        <section class="form-section">
+                            <h2 class="form-section-title">Formulario que apoya</h2>
+                            <p class="page-sub">Cada pregunta apoya a un solo formulario. Cada formulario se mide sobre 100 %: sus preguntas se reparten ese 100 % (5 preguntas: 20 % cada una; 10 preguntas: 10 %). Debe tener entre 5 y 10 preguntas activas.</p>
 
-                        <label class="option-card">
-                            <input type="radio" name="question-answer" value="no" class="option-input">
-                            <span class="option-icon"><i class="fa-solid fa-xmark"></i></span>
-                            <span class="option-text">
-                                <span class="option-title">No, no involucra prestación</span>
-                                <span class="option-description">Es un proyecto de desarrollo social directo sin cobro, consultoría formal o acuerdos de carácter puramente técnico.</span>
-                            </span>
-                        </label>
+                            <div class="apoyo-respuesta">
+                                <span class="field-label">Suma cuando el docente responde</span>
+                                <div class="segmented" role="radiogroup" aria-label="Respuesta que apoya al formulario">
+                                    <label><input type="radio" name="edit-respuesta" value="sí" checked><span><i class="fa-solid fa-check"></i> Sí</span></label>
+                                    <label><input type="radio" name="edit-respuesta" value="no"><span><i class="fa-solid fa-xmark"></i> No</span></label>
+                                </div>
+                            </div>
+
+                            <div class="apoyo-list" id="edit-apoyo" role="radiogroup" aria-label="Formulario que apoya"></div>
+                            <p class="apoyo-info" id="edit-apoyo-info" aria-live="polite"></p>
+                            <p class="field-error hide" id="edit-apoyo-error"></p>
+                        </section>
+
+                        <div class="form-footer">
+                            <a href="#/admin/preguntas" class="btn-cancel">Cancelar</a>
+                            <button type="submit" class="btn-start" id="edit-submit">Guardar cambios</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ---------- Formularios ---------- -->
+                <section class="panel-view admin-view" id="ad-formularios">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Formularios</h1>
+                            <p class="page-sub">Catálogo de formularios de vinculación que el sistema puede recomendar.</p>
+                        </div>
+                        <div id="forms-header-action"></div>
+                    </div>
+                    <div class="forms-admin-grid" id="forms-admin"></div>
+                </section>
+
+                <!-- ---------- Nuevo formulario (asistente) ---------- -->
+                <section class="panel-view admin-view" id="ad-nuevo-form">
+                    <div class="breadcrumb-area">
+                        <nav class="breadcrumbs" aria-label="Ruta">
+                            <a href="#/admin/formularios">Formularios</a>
+                            <i class="fa-solid fa-chevron-right"></i>
+                            <span>Nuevo formulario</span>
+                        </nav>
+                        <div class="page-header">
+                            <div>
+                                <h1 class="page-title" id="wz-title">Nuevo formulario</h1>
+                                <p class="page-sub">Complete los datos y entre 5 y 10 preguntas que lo identifican. El formulario solo se publica al terminar todos los pasos; mientras tanto se guarda como borrador.</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="question-actions">
-                        <button type="button" class="btn-outline" id="btn-prev-question">Anterior</button>
-                        <button type="button" class="btn-start" id="btn-next-question">Siguiente</button>
+                    <ol class="wz-steps" id="wz-steps" aria-label="Pasos"></ol>
+
+                    <form class="form-card" id="wz-form" novalidate>
+                        <div class="wz-body" id="wz-body"></div>
+                        <div class="form-footer wz-footer">
+                            <button type="button" class="btn-danger-outline" id="wz-discard"><i class="fa-regular fa-trash-can"></i> Descartar borrador</button>
+                            <button type="button" class="btn-cancel" id="wz-save">Guardar y salir</button>
+                            <button type="button" class="btn-outline" id="wz-prev">Anterior</button>
+                            <button type="submit" class="btn-start" id="wz-next">Siguiente</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ---------- Usuarios ---------- -->
+                <section class="panel-view admin-view" id="ad-usuarios">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Usuarios</h1>
+                            <p class="page-sub">Cuentas institucionales habilitadas para usar el sistema.</p>
+                        </div>
+                    </div>
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="users-search" placeholder="Buscar por nombre o correo..." aria-label="Buscar usuarios">
+                        </div>
+                        <div class="select-box">
+                            <select id="users-role" aria-label="Filtrar por rol">
+                                <option value="">Rol: Todos</option>
+                                <option value="docente">Rol: Docentes</option>
+                                <option value="administrador">Rol: Administradores</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th class="col-form">Rol</th>
+                                        <th class="col-status">Estado</th>
+                                        <th class="col-date">Registro</th>
+                                        <th class="col-actions">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-rows"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
+
+                <!-- ---------- Respuestas por docente ---------- -->
+                <section class="panel-view admin-view" id="ad-respuestas">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Respuestas</h1>
+                            <p class="page-sub">Cuestionarios respondidos por cada docente, con sus respuestas y el formulario recomendado.</p>
+                        </div>
+                    </div>
+
+                    <div class="bank-stats" id="resp-stats"></div>
+
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="resp-search" placeholder="Buscar por docente, correo o título del trabajo..." aria-label="Buscar respuestas">
+                        </div>
+                        <div class="select-box">
+                            <select id="resp-estado" aria-label="Filtrar por estado">
+                                <option value="">Estado: Todos</option>
+                                <option value="finalizado">Estado: Finalizados</option>
+                                <option value="en_curso">Estado: En curso</option>
+                                <option value="abandonado">Estado: Abandonados</option>
+                                <option value="descartado">Estado: Descartados</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="select-box">
+                            <select id="resp-form" aria-label="Filtrar por formulario recomendado">
+                                <option value="">Formulario: Todos</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                    </div>
+
+                    <div class="resp-users" id="resp-users"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================
+         COMPONENTES GLOBALES
+    ====================================================== -->
+    <div class="modal-backdrop hide" id="modal" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <span class="modal-icon" id="modal-icon"></span>
+            <h2 class="modal-title" id="modal-title"></h2>
+            <p class="modal-text" id="modal-text"></p>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-danger-outline hide" id="modal-extra"></button>
+                <button type="button" class="btn-cancel" id="modal-cancel">Cancelar</button>
+                <button type="button" class="btn-start" id="modal-confirm">Confirmar</button>
             </div>
+        </div>
+    </div>
 
-         </section>
-    </main>
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 </body>
-
 </html>

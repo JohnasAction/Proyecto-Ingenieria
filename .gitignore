@@ -1,0 +1,5 @@
+# Archivos locales del entorno de trabajo (no se suben al repositorio)
+.agents/
+.claude/
+CLAUDE.md
+skills-lock.json
