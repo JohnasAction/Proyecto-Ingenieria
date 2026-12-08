@@ -92,5 +92,5 @@ igual que cualquier ruta inventada dentro de `/api`.
 | DELETE | `/api/cuestionarios/:id` | docente | Eliminación lógica de uno sin finalizar |
 | GET | `/api/admin/cuestionarios` | admin | Todos (incluye descartados) |
 | GET | `/api/usuarios` | admin | Usuarios |
-| PATCH | `/api/usuarios/:id` | admin | `{ activo }` o desbloquear |
+| PATCH | `/api/usuarios/:id` | admin | `{ activo }` (solo docentes; los administradores se habilitan o deshabilitan en la base) o desbloquear (cualquier cuenta) |
 | GET | `/api/salud` | público | Estado de la API y la base |

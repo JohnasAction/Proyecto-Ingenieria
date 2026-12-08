@@ -10,8 +10,8 @@ async function listar(_req, res) {
 
 /**
  * PATCH /api/usuarios/:id (admin)
- * Solo permite: { activo } para habilitar/deshabilitar, o
- * { intentos_fallidos: 0, bloqueado_hasta: null } para desbloquear.
+ * Solo permite: { activo } para habilitar/deshabilitar docentes (no administradores), o
+ * { intentos_fallidos: 0, bloqueado_hasta: null } para desbloquear (cualquier cuenta).
  */
 async function actualizar(req, res) {
     const id = idValido(req.params.id, 'El usuario no existe.');
@@ -21,8 +21,10 @@ async function actualizar(req, res) {
 
     if ('activo' in cambios) {
         if (typeof cambios.activo !== 'boolean') throw ApiError.solicitud('El estado debe ser verdadero o falso.');
-        if (String(u._id) === String(req.usuario._id) && !cambios.activo) {
-            throw ApiError.conflicto('No puede deshabilitar su propia cuenta.');
+        // Las cuentas de administrador (incluida la propia) solo se habilitan o deshabilitan
+        // desde la base de datos, igual que se crean. Desbloquearlas sí se permite.
+        if (u.rol === 'administrador') {
+            throw ApiError.prohibido('Las cuentas de administrador solo se habilitan o deshabilitan desde la base de datos.');
         }
         u.activo = cambios.activo;
     }

@@ -2355,6 +2355,8 @@ const Admin = {
             .filter((u) => (!f.rol || u.rol === f.rol) && (!q || u.nombre.toLowerCase().includes(q) || u.correo_institucional.includes(q)))
             .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
+        // Las cuentas de administrador solo se habilitan o deshabilitan desde la base de datos
+        // (igual que se crean): su fila no tiene interruptor, pero sí el botón de desbloquear.
         $('#users-rows').innerHTML = lista.length ? lista.map((u, i) => {
             const bloqueado = u.bloqueado_hasta && new Date(u.bloqueado_hasta) > new Date();
             const yo = u._id === Sesion.usuario._id;
@@ -2376,7 +2378,7 @@ const Admin = {
                 <td class="col-date">${fechaCorta(u.fecha_registro)}</td>
                 <td class="col-actions">
                     ${bloqueado ? `<button type="button" class="icon-btn" data-unlock="${u._id}" title="Desbloquear cuenta" aria-label="Desbloquear ${esc(u.nombre)}"><i class="fa-solid fa-lock-open"></i></button>` : ''}
-                    ${yo ? '' : `<button type="button" class="icon-btn ${u.activo ? 'is-on' : ''}" data-toggle-user="${u._id}" title="${u.activo ? 'Deshabilitar' : 'Habilitar'} cuenta" aria-label="${u.activo ? 'Deshabilitar' : 'Habilitar'} ${esc(u.nombre)}"><i class="fa-solid ${u.activo ? 'fa-toggle-on' : 'fa-toggle-off'}"></i></button>`}
+                    ${u.rol === 'administrador' ? '' : `<button type="button" class="icon-btn ${u.activo ? 'is-on' : ''}" data-toggle-user="${u._id}" title="${u.activo ? 'Deshabilitar' : 'Habilitar'} cuenta" aria-label="${u.activo ? 'Deshabilitar' : 'Habilitar'} ${esc(u.nombre)}"><i class="fa-solid ${u.activo ? 'fa-toggle-on' : 'fa-toggle-off'}"></i></button>`}
                 </td>
             </tr>`;
         }).join('') : '<tr><td colspan="5" class="no-results">No hay usuarios que coincidan con la búsqueda.</td></tr>';
