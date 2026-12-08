@@ -1,36 +1,81 @@
 /* =====================================================================
    Autenticación: bcrypt para contraseñas y JWT para la sesión.
 
-   Inicio de sesión sin enumeración de cuentas: correo inexistente,
-   contraseña incorrecta y cuenta de otro rol responden IGUAL, cuentan
-   como intento fallido y bloquean igual (3 intentos → 2 minutos).
-   - Cuentas existentes: intentos en el propio usuario (intentos_fallidos,
-     bloqueado_hasta), así el administrador puede desbloquearlas.
-   - Correos no registrados: limitador en memoria por correo (se reinicia
+   Un solo inicio de sesión para todos: se autentica con correo y
+   contraseña, y el rol guardado en la cuenta decide a qué panel entra
+   (la autorización la hace cada ruta con soloAdmin / soloDocente).
+
+   Sin enumeración de cuentas: correo inexistente y contraseña incorrecta
+   responden IGUAL, cuentan como intento fallido y bloquean igual.
+
+   Bloqueo progresivo por correo: 3 fallos → 2 min; si vuelve a bloquearse
+   antes de 1 h → 5 min; después → 15 min (tope). Vuelve a 2 min con un
+   login correcto, al desbloquear el administrador o tras 1 h sin bloqueos.
+   Los fallos sueltos se olvidan tras 10 min sin fallar.
+   - Cuentas existentes: el registro vive en el propio usuario (intentos_fallidos,
+     bloqueado_hasta, ultimo_fallo, bloqueos_consecutivos, ultimo_bloqueo),
+     así el administrador puede desbloquearlas.
+   - Correos no registrados: el mismo registro en memoria por correo (se pierde
      al reiniciar el servidor; en producción con varias instancias: Redis).
+   Las dos variantes siguen exactamente las mismas reglas (registrarFallo).
    ===================================================================== */
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
-const { MAX_INTENTOS, BLOQUEO_MS } = require('../config/constantes');
+const { MAX_INTENTOS, BLOQUEOS_MS, VENTANA_INTENTOS_MS, REINICIO_BLOQUEOS_MS } = require('../config/constantes');
 const Usuario = require('../models/Usuario');
 const ApiError = require('../utils/ApiError');
 
-const MSJ_CREDENCIALES = 'Credenciales incorrectas. Verifique su correo, su contraseña y el tipo de acceso seleccionado.';
-const MSJ_BLOQUEO = 'Demasiados intentos, debe esperar 2 minutos para volver a intentar.';
+const MSJ_CREDENCIALES = 'Credenciales incorrectas. Verifique su correo y su contraseña.';
+
+/** Error de bloqueo con los minutos que faltan (2, 5 o 15 al bloquear; menos si ya va corriendo). */
+function errorBloqueo(hasta) {
+    const min = Math.max(1, Math.ceil((new Date(hasta) - Date.now()) / 60000));
+    return new ApiError(429, 'BLOQUEADO', `Demasiados intentos, debe esperar ${min} ${min === 1 ? 'minuto' : 'minutos'} para volver a intentar.`,
+        { hasta: new Date(hasta).toISOString() });
+}
+
+const haceMasDe = (fecha, ms, ahora) => !fecha || ahora - new Date(fecha) > ms;
+
+/** Olvida lo vencido: bloqueo que ya terminó y fallos sueltos de hace más de 10 min. */
+function normalizar(reg, ahora) {
+    if (reg.bloqueado_hasta && new Date(reg.bloqueado_hasta) <= ahora) {
+        reg.bloqueado_hasta = null;
+        reg.intentos_fallidos = 0;
+    }
+    if (!reg.bloqueado_hasta && haceMasDe(reg.ultimo_fallo, VENTANA_INTENTOS_MS, ahora)) reg.intentos_fallidos = 0;
+}
+
+/** Suma un fallo; al llegar a 3 bloquea con el escalón que corresponde. Devuelve la fecha de fin o null. */
+function registrarFallo(reg, ahora) {
+    reg.intentos_fallidos = (reg.intentos_fallidos || 0) + 1;
+    reg.ultimo_fallo = ahora;
+    if (reg.intentos_fallidos < MAX_INTENTOS) return null;
+
+    if (haceMasDe(reg.ultimo_bloqueo, REINICIO_BLOQUEOS_MS, ahora)) reg.bloqueos_consecutivos = 0;
+    const escalon = Math.min(reg.bloqueos_consecutivos || 0, BLOQUEOS_MS.length - 1);
+    reg.bloqueos_consecutivos = (reg.bloqueos_consecutivos || 0) + 1;
+    reg.ultimo_bloqueo = ahora;
+    reg.bloqueado_hasta = new Date(ahora.getTime() + BLOQUEOS_MS[escalon]);
+    return reg.bloqueado_hasta;
+}
 
 // Hash ficticio para comparar aunque el correo no exista (mismo tiempo de respuesta)
 const HASH_FICTICIO = bcrypt.hashSync('contraseña-que-no-existe', env.BCRYPT_RONDAS);
 
-const anonimos = new Map(); // correo → { intentos_fallidos, bloqueado_hasta, ultimo }
+const anonimos = new Map(); // correo → { intentos_fallidos, bloqueado_hasta, ultimo_fallo, bloqueos_consecutivos, ultimo_bloqueo }
 
-// Limpieza periódica para que el mapa no crezca sin límite (entradas sin bloqueo vigente y viejas)
+/* Limpieza periódica para que el mapa no crezca sin límite. Solo se borra una entrada cuando ya
+   equivale a una nueva (sin bloqueo, fallos olvidados y escalón reiniciado): así borrarla no cambia
+   nada visible y un correo inexistente se comporta igual que uno registrado. */
 const LIMPIEZA_MS = 10 * 60 * 1000;
 setInterval(() => {
-    const ahora = Date.now();
+    const ahora = new Date();
     for (const [correo, reg] of anonimos) {
-        const bloqueado = reg.bloqueado_hasta && new Date(reg.bloqueado_hasta) > ahora;
-        if (!bloqueado && ahora - reg.ultimo > LIMPIEZA_MS) anonimos.delete(correo);
+        normalizar(reg, ahora);
+        if (!reg.bloqueado_hasta && !reg.intentos_fallidos && haceMasDe(reg.ultimo_bloqueo, REINICIO_BLOQUEOS_MS, ahora)) {
+            anonimos.delete(correo);
+        }
     }
 }, LIMPIEZA_MS).unref();
 
@@ -44,46 +89,36 @@ function verificarToken(token) {
     return jwt.verify(token, env.JWT_SECRET);
 }
 
-async function login(correo, contrasena, rolEsperado) {
+async function login(correo, contrasena) {
     const correoN = String(correo || '').trim().toLowerCase();
     const u = await Usuario.findOne({ correo_institucional: correoN }).select('+contraseña_hash');
 
     // Registro de intentos: el del usuario si existe; si no, uno anónimo por correo
     let reg = u;
     if (!reg) {
-        reg = anonimos.get(correoN) || { intentos_fallidos: 0, bloqueado_hasta: null };
-        reg.ultimo = Date.now();
+        reg = anonimos.get(correoN) || { intentos_fallidos: 0, bloqueado_hasta: null, ultimo_fallo: null, bloqueos_consecutivos: 0, ultimo_bloqueo: null };
         anonimos.set(correoN, reg);
     }
 
-    if (reg.bloqueado_hasta && new Date(reg.bloqueado_hasta) > new Date()) {
-        throw new ApiError(429, 'BLOQUEADO', MSJ_BLOQUEO, { hasta: new Date(reg.bloqueado_hasta).toISOString() });
-    }
-    if (reg.bloqueado_hasta) { // el bloqueo ya venció
-        reg.intentos_fallidos = 0;
-        reg.bloqueado_hasta = null;
-    }
+    const ahora = new Date();
+    if (reg.bloqueado_hasta && new Date(reg.bloqueado_hasta) > ahora) throw errorBloqueo(reg.bloqueado_hasta);
+    normalizar(reg, ahora);
 
     const coincide = await bcrypt.compare(String(contrasena || ''), u ? u['contraseña_hash'] : HASH_FICTICIO);
-    const valido = !!u && coincide && (!rolEsperado || u.rol === rolEsperado);
+    const valido = !!u && coincide;
 
     if (!valido) {
-        reg.intentos_fallidos += 1;
-        let bloqueo = null;
-        if (reg.intentos_fallidos >= MAX_INTENTOS) {
-            reg.bloqueado_hasta = new Date(Date.now() + BLOQUEO_MS);
-            bloqueo = reg.bloqueado_hasta.toISOString();
-        }
+        const bloqueo = registrarFallo(reg, ahora);
         if (u) await u.save();
-        if (bloqueo) throw new ApiError(429, 'BLOQUEADO', MSJ_BLOQUEO, { hasta: bloqueo });
+        if (bloqueo) throw errorBloqueo(bloqueo);
         throw new ApiError(401, 'CREDENCIALES', MSJ_CREDENCIALES, { restantes: MAX_INTENTOS - reg.intentos_fallidos });
     }
 
-    // Solo quien ya demostró tener la contraseña y el rol correctos ve este aviso
+    // Solo quien ya demostró tener la contraseña correcta ve este aviso
     if (!u.activo) throw new ApiError(403, 'INACTIVO', 'Su cuenta está deshabilitada. Contacte al administrador de la DVUS.');
 
-    u.intentos_fallidos = 0;
-    u.bloqueado_hasta = null;
+    // Login correcto: se reinicia todo, incluido el escalón del bloqueo progresivo
+    Object.assign(u, { intentos_fallidos: 0, bloqueado_hasta: null, ultimo_fallo: null, bloqueos_consecutivos: 0, ultimo_bloqueo: null });
     await u.save();
     return { token: firmarToken(u), usuario: u.toJSON() };
 }

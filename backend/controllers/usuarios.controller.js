@@ -27,9 +27,8 @@ async function actualizar(req, res) {
         u.activo = cambios.activo;
     }
     if ('intentos_fallidos' in cambios || 'bloqueado_hasta' in cambios) {
-        // Desbloquear: los únicos valores aceptados son los de reinicio
-        u.intentos_fallidos = 0;
-        u.bloqueado_hasta = null;
+        // Desbloquear: los únicos valores aceptados son los de reinicio (también vuelve al primer escalón)
+        Object.assign(u, { intentos_fallidos: 0, bloqueado_hasta: null, ultimo_fallo: null, bloqueos_consecutivos: 0, ultimo_bloqueo: null });
     }
     await u.save();
     res.json(u);

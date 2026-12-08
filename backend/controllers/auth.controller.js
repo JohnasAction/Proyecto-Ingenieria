@@ -1,15 +1,14 @@
 const Usuario = require('../models/Usuario');
 const ApiError = require('../utils/ApiError');
 const { texto } = require('../utils/validar');
-const { DOMINIO, ROLES } = require('../config/constantes');
+const { DOMINIO } = require('../config/constantes');
 const authService = require('../services/auth.service');
 
-/** POST /api/auth/login  { correo, contrasena, rol } → { token, usuario } */
+/** POST /api/auth/login  { correo, contrasena } → { token, usuario } (el rol viene de la cuenta) */
 async function login(req, res) {
-    const { correo, contrasena, rol } = req.body || {};
+    const { correo, contrasena } = req.body || {};
     if (!texto(correo) || !contrasena) throw ApiError.solicitud('Ingrese su correo institucional y su contraseña.');
-    const rolEsperado = ROLES.includes(rol) ? rol : null;
-    const resultado = await authService.login(correo, contrasena, rolEsperado);
+    const resultado = await authService.login(correo, contrasena);
     res.json(resultado);
 }
 

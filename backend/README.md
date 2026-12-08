@@ -65,9 +65,14 @@ backend/
 
 Rutas protegidas: encabezado `Authorization: Bearer <token>`. Errores: `{ codigo, mensaje, ... }`.
 
+**Un solo inicio de sesión:** docentes y administradores usan el mismo login; el servidor autentica con correo
+y contraseña y el `rol` guardado en la cuenta decide el panel. Las rutas *admin* no revelan que existen: sin
+sesión responden `401 SESION` y con sesión de otro rol `404 NO_EXISTE` (`La ruta … no existe.`), exactamente
+igual que cualquier ruta inventada dentro de `/api`.
+
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/api/auth/login` | público | `{ correo, contrasena, rol }` → `{ token, usuario }` (3 intentos → bloqueo de 2 min) |
+| POST | `/api/auth/login` | público | `{ correo, contrasena }` → `{ token, usuario }` (el rol viene de la cuenta; 3 intentos → bloqueo progresivo de 2, 5 y 15 min) |
 | POST | `/api/auth/registro` | público | Crea una cuenta docente (correo `@unah.edu.hn`) |
 | GET | `/api/auth/yo` | sesión | Usuario de la sesión |
 | GET | `/api/formularios[?incluirEliminados=1]` | público | Catálogo |

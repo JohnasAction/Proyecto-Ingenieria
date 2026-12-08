@@ -15,6 +15,8 @@ class ApiError extends Error {
     static noAutenticado(mensaje = 'Inicie sesión para continuar.', codigo = 'NO_AUTENTICADO') { return new ApiError(401, codigo, mensaje); }
     static prohibido(mensaje = 'No tiene permiso para realizar esta acción.') { return new ApiError(403, 'PROHIBIDO', mensaje); }
     static noExiste(mensaje = 'El recurso no existe.') { return new ApiError(404, 'NO_EXISTE', mensaje); }
+    /** Misma respuesta que una ruta que no existe (no revela qué rutas hay). */
+    static rutaInexistente(req) { return ApiError.noExiste(`La ruta ${req.method} ${req.originalUrl} no existe.`); }
     static conflicto(mensaje, codigo = 'CONFLICTO', extra) { return new ApiError(409, codigo, mensaje, extra); }
 }
 

@@ -3,9 +3,14 @@
 const mongoose = require('mongoose');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
+const { autenticar } = require('./auth');
 
-function rutaNoEncontrada(req, _res, next) {
-    next(ApiError.noExiste(`La ruta ${req.method} ${req.originalUrl} no existe.`));
+/* Ruta inexistente. Dentro de /api se exige sesión antes de responder 404, igual que en las
+   rutas protegidas: así una ruta de administrador y una inventada responden lo mismo
+   (sin sesión → 401 SESION; con sesión de docente → 404 con el mismo mensaje). */
+async function rutaNoEncontrada(req, res) {
+    if (req.originalUrl.startsWith('/api/')) await autenticar(req, res, () => {});
+    throw ApiError.rutaInexistente(req);
 }
 
 // eslint-disable-next-line no-unused-vars

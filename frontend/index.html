@@ -33,7 +33,7 @@
                 <button type="button" class="lp-link" data-scroll="lp-beneficios">Beneficios</button>
             </nav>
             <div class="lp-actions">
-                <a href="#/roles" class="btn-ghost">Iniciar sesión</a>
+                <a href="#/login" class="btn-ghost">Iniciar sesión</a>
                 <a href="#/registro" class="btn-dark">Registrarse</a>
             </div>
         </header>
@@ -43,7 +43,7 @@
                 <span class="lp-pill">Plataforma oficial UNAH</span>
                 <h1 class="lp-hero-title">Encuentra el formulario adecuado para tu actividad</h1>
                 <p class="lp-hero-text">Sistema DVUS te guía paso a paso para identificar el formulario correcto de vinculación universitaria en la UNAH. Simplifica tus trámites académicos hoy mismo.</p>
-                <a href="#/roles" class="btn-dark btn-lg">Comenzar ahora</a>
+                <a href="#/login" class="btn-dark btn-lg">Comenzar ahora</a>
             </div>
 
             <!-- Vista previa animada del cuestionario (datos de la Prueba 1 del análisis) -->
@@ -201,53 +201,7 @@
     </div>
 
     <!-- =====================================================
-         SELECCIÓN DE ROL
-    ====================================================== -->
-    <div id="view-roles" class="view auth-bg hide">
-        <i class="fa-solid fa-sun auth-watermark" aria-hidden="true"></i>
-        <div class="roles-content">
-            <div class="roles-header">
-                <div class="auth-shield"><span>U</span></div>
-                <h1 class="auth-title auth-title-light">Sistema DVUS</h1>
-                <p class="roles-subtitle">Seleccione cómo desea ingresar al sistema</p>
-            </div>
-            <div class="roles-row">
-                <a href="#/login/docente" class="role-card">
-                    <div class="role-photo role-photo-docente">
-                        <i class="fa-solid fa-chalkboard-user"></i>
-                    </div>
-                    <div class="role-details">
-                        <h2 class="role-title">Docente</h2>
-                        <p class="role-sub">Responda el cuestionario de orientación y obtenga el formulario de vinculación que corresponde a su actividad.</p>
-                        <span class="role-badge"><i class="fa-regular fa-envelope"></i>@unah.edu.hn</span>
-                    </div>
-                    <div class="role-footer">
-                        <span>Ingresar como docente</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </div>
-                </a>
-                <a href="#/login/administrador" class="role-card">
-                    <div class="role-photo role-photo-admin">
-                        <i class="fa-solid fa-user-shield"></i>
-                    </div>
-                    <div class="role-details">
-                        <h2 class="role-title">Administrador</h2>
-                        <p class="role-sub">Gestione el banco de preguntas, la lógica de puntaje y el catálogo de formularios de la DVUS.</p>
-                        <span class="role-badge"><i class="fa-regular fa-envelope"></i>@unah.edu.hn</span>
-                    </div>
-                    <div class="role-footer">
-                        <span>Ingresar como administrador</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </div>
-                </a>
-            </div>
-            <a href="#/" class="auth-back"><i class="fa-solid fa-arrow-left"></i> Volver a la página principal</a>
-        </div>
-        <p class="auth-footer">© 2026 UNAH — Dirección de Vinculación Universidad-Sociedad</p>
-    </div>
-
-    <!-- =====================================================
-         LOGIN (docente / administrador)
+         LOGIN (único para todos los usuarios; el rol lo decide la cuenta)
     ====================================================== -->
     <div id="view-login" class="view auth-bg hide">
         <i class="fa-solid fa-sun auth-watermark" aria-hidden="true"></i>
@@ -258,7 +212,7 @@
                     <h1 class="auth-title">Sistema DVUS</h1>
                     <p class="auth-sub">Dirección de Vinculación Universidad-Sociedad</p>
                 </div>
-                <p class="auth-role-badge" id="login-role-badge">Acceso Docente</p>
+                <p class="auth-role-badge">Acceso institucional</p>
 
                 <div class="field">
                     <label for="login-email">Correo institucional</label>
@@ -280,8 +234,8 @@
 
                 <div class="auth-links">
                     <button type="button" class="link-plain" data-action="forgot-password">¿Olvidaste tu contraseña?</button>
-                    <p id="login-register-link">¿Eres nuevo? <a href="#/registro" class="link-gold">Regístrate</a></p>
-                    <a href="#/roles" class="link-plain">Volver a selección de rol</a>
+                    <p>¿Eres nuevo? <a href="#/registro" class="link-gold">Regístrate</a></p>
+                    <a href="#/" class="link-plain">Volver a la página principal</a>
                 </div>
             </form>
             <div class="auth-alerts" id="login-alerts" aria-live="assertive"></div>
@@ -343,7 +297,7 @@
                 <button type="submit" class="btn-start btn-block" id="registro-submit">Crear cuenta</button>
 
                 <div class="auth-links">
-                    <p>¿Ya tienes una cuenta? <a href="#/login/docente" class="link-gold">Inicia sesión</a></p>
+                    <p>¿Ya tienes una cuenta? <a href="#/login" class="link-gold">Inicia sesión</a></p>
                 </div>
             </form>
             <div class="auth-alerts" id="registro-alerts" aria-live="assertive"></div>

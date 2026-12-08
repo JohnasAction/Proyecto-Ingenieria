@@ -15,8 +15,12 @@ const usuarioSchema = new Schema({
     rol: { type: String, enum: ROLES, required: true, default: 'docente' },
     // bcrypt; nunca se devuelve al cliente (select: false + toJSON)
     'contraseña_hash': { type: String, required: true, select: false },
+    // Bloqueo de inicio de sesión (ver services/auth.service.js)
     intentos_fallidos: { type: Number, default: 0 },
     bloqueado_hasta: { type: Date, default: null },
+    ultimo_fallo: { type: Date, default: null },
+    bloqueos_consecutivos: { type: Number, default: 0 }, // escalón del bloqueo progresivo
+    ultimo_bloqueo: { type: Date, default: null },
     activo: { type: Boolean, default: true },
     fecha_registro: { type: Date, default: Date.now }
 }, {

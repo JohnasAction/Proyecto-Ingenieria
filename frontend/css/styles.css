@@ -1143,8 +1143,7 @@ textarea {
     justify-content: center;
 }
 
-.auth-card:hover .auth-shield,
-.roles-header:hover .auth-shield {
+.auth-card:hover .auth-shield {
     transform: rotate(-6deg) scale(1.04);
 }
 
@@ -1153,10 +1152,6 @@ textarea {
     font-weight: 700;
     font-size: 28px;
     color: var(--azul-oscuro);
-}
-
-.auth-title-light {
-    color: #fff;
 }
 
 .auth-sub {
@@ -1395,161 +1390,6 @@ textarea {
     font-size: 12px;
     color: var(--gris-texto);
     text-align: center;
-}
-
-.auth-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--texto-hero);
-    font-size: 14px;
-    text-decoration: none;
-    transition: color 0.2s, gap 0.2s;
-}
-
-.auth-back:hover {
-    color: var(--dorado);
-    gap: 12px;
-}
-
-/* Selección de rol */
-.roles-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 36px;
-    width: 100%;
-    max-width: 920px;
-}
-
-.roles-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    text-align: center;
-}
-
-.roles-subtitle {
-    color: var(--texto-hero);
-    font-size: 15px;
-}
-
-.roles-row {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 28px;
-    width: 100%;
-}
-
-.role-card {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    border-radius: 16px;
-    overflow: hidden;
-    text-decoration: none;
-    color: var(--texto-principal);
-    border: 2px solid transparent;
-    transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s;
-    animation: demo-sube 0.55s var(--ease-out) both;
-}
-
-.role-card:nth-child(2) {
-    animation-delay: 0.08s;
-}
-
-.role-card:hover {
-    transform: translateY(-6px);
-    border-color: var(--dorado);
-    box-shadow: 0 28px 50px -20px rgba(0, 0, 0, 0.6);
-}
-
-.role-photo {
-    height: 160px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 58px;
-    position: relative;
-    overflow: hidden;
-}
-
-.role-photo i {
-    transition: transform 0.4s var(--ease-spring);
-}
-
-.role-card:hover .role-photo i {
-    transform: scale(1.12) translateY(-4px);
-}
-
-.role-photo-docente {
-    background: radial-gradient(circle at 30% 30%, #fff6e0, var(--crema));
-    color: var(--dorado-oscuro);
-}
-
-.role-photo-admin {
-    background: radial-gradient(circle at 30% 30%, #e3edfa, #c9daf1);
-    color: var(--azul-profundo);
-}
-
-.role-details {
-    padding: 24px 26px 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    flex: 1;
-}
-
-.role-title {
-    font-family: var(--font-titulo);
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--azul-oscuro);
-}
-
-.role-sub {
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--gris-medio);
-}
-
-.role-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--fondo);
-    border: 1px solid var(--borde);
-    font-size: 12px;
-    color: var(--gris-medio);
-}
-
-.role-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 16px 26px 22px;
-    padding-top: 16px;
-    border-top: 1px solid var(--borde);
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--azul-profundo);
-}
-
-.role-footer i {
-    transition: transform 0.25s var(--ease-out);
-}
-
-.role-card:hover .role-footer {
-    color: var(--dorado-oscuro);
-}
-
-.role-card:hover .role-footer i {
-    transform: translateX(6px);
 }
 
 /* =========================================================
@@ -4805,7 +4645,6 @@ textarea {
     .dashboard-body,
     .lp-steps,
     .lp-benefits,
-    .roles-row,
     .forms-admin-grid {
         grid-template-columns: 1fr;
     }

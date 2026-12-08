@@ -29,4 +29,11 @@ const permitirRoles = (...roles) => (req, _res, next) => {
     next();
 };
 
-module.exports = { autenticar, permitirRoles, soloAdmin: permitirRoles('administrador'), soloDocente: permitirRoles('docente') };
+/* Rutas del administrador: para cualquier otro rol responden exactamente como una ruta que
+   no existe (404 NO_EXISTE), para no revelar que hay un panel de administración. */
+const soloAdmin = (req, _res, next) => {
+    if (req.usuario?.rol !== 'administrador') throw ApiError.rutaInexistente(req);
+    next();
+};
+
+module.exports = { autenticar, permitirRoles, soloAdmin, soloDocente: permitirRoles('docente') };

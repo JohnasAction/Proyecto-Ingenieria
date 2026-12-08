@@ -104,7 +104,7 @@ const CONFIG = {
     MIN_PREGUNTAS_FORMULARIO: 5,  // cada formulario activo: mínimo 5 preguntas activas …
     MAX_PREGUNTAS_FORMULARIO: 10, // … y máximo 10 (cada una vale 100 % / n: 5 → 20 %, 10 → 10 %)
     MAX_INTENTOS: 3,            // 3 intentos fallidos …
-    BLOQUEO_MS: 2 * 60 * 1000,  // … bloqueo de 2 minutos
+    BLOQUEOS_MIN: [2, 5, 15],   // … bloqueo progresivo (lo aplica el servidor; el botón usa `hasta`)
     DOMINIO: '@unah.edu.hn',
     POR_PAGINA_HISTORIAL: 5,
     POR_PAGINA_BANCO: 8,
@@ -221,10 +221,11 @@ async function http(metodo, ruta, cuerpo) {
 
 const Api = {
     /* ---------- Autenticación ---------- */
-    /* El servidor responde igual ante correo inexistente, contraseña incorrecta o
-       cuenta de otro rol (sin enumeración de cuentas) y bloquea tras 3 intentos. */
-    async login(correo, contrasena, rolEsperado) {
-        const { token, usuario } = await http('POST', '/auth/login', { correo, contrasena, rol: rolEsperado });
+    /* Un solo login: el servidor autentica con correo y contraseña y devuelve el usuario
+       con su rol. Responde igual ante correo inexistente o contraseña incorrecta (sin
+       enumeración de cuentas) y bloquea tras 3 intentos. */
+    async login(correo, contrasena) {
+        const { token, usuario } = await http('POST', '/auth/login', { correo, contrasena });
         Token.guardar(token);
         return usuario;
     },
@@ -671,15 +672,14 @@ const Sesion = {
         Token.borrar();
     },
 
-    /** Token vencido o cuenta deshabilitada: limpia la sesión y vuelve al login del rol. */
+    /** Token vencido o cuenta deshabilitada: limpia la sesión y vuelve al login. */
     expirar(mensaje) {
-        const rol = this.usuario?.rol;
         const habiaSesion = !!Token.leer();
         this.cerrar();
         if (typeof Docente !== 'undefined') Docente.quiz = null;
         if (!habiaSesion) return;
         toast(mensaje, 'info');
-        Router.ir(rol === 'administrador' ? '#/login/administrador' : '#/login/docente');
+        Router.ir('#/login');
     }
 };
 
@@ -701,9 +701,11 @@ const Router = {
             const m = ruta.match(r.patron);
             if (!m) continue;
             if (r.rol) {
+                // Sin sesión → login general; con otro rol → su propio inicio, sin avisos
+                // (no se revela que existen las rutas del administrador)
                 const u = await Sesion.cargar();
-                if (!u) return this.ir(r.rol === 'docente' ? '#/login/docente' : '#/login/administrador');
-                if (u.rol !== r.rol) return this.ir(u.rol === 'docente' ? '#/docente/inicio' : '#/admin/preguntas');
+                if (!u) return this.ir('#/login');
+                if (u.rol !== r.rol) return this.ir(inicioDe(u));
             }
             cerrarSidebar();
             await r.manejador(...m.slice(1));
@@ -713,7 +715,10 @@ const Router = {
     }
 };
 
-/** Muestra una vista de primer nivel (landing, roles, login, etc.). */
+/** Pantalla de inicio según el rol de la cuenta. */
+const inicioDe = (u) => (u.rol === 'administrador' ? '#/admin/preguntas' : '#/docente/inicio');
+
+/** Muestra una vista de primer nivel (landing, login, registro, etc.). */
 function mostrarVista(id) {
     $$('.view').forEach((v) => v.classList.toggle('hide', v.id !== id));
     window.scrollTo({ top: 0 });
@@ -793,7 +798,6 @@ function initLanding() {
    7b. AUTENTICACIÓN
    ===================================================================== */
 const Auth = {
-    rol: 'docente',
     temporizador: null,
 
     alerta(contenedor, tipo, mensaje, icono) {
@@ -825,13 +829,10 @@ const Auth = {
         alertas.innerHTML = '';
     },
 
-    async vistaLogin(rol) {
+    async vistaLogin() {
         const u = await Sesion.cargar();
-        if (u) return Router.ir(u.rol === 'docente' ? '#/docente/inicio' : '#/admin/preguntas');
-        this.rol = rol === 'administrador' ? 'administrador' : 'docente';
+        if (u) return Router.ir(inicioDe(u));
         mostrarVista('view-login');
-        $('#login-role-badge').textContent = this.rol === 'docente' ? 'Acceso Docente' : 'Acceso Administrador';
-        $('#login-register-link').classList.toggle('hide', this.rol !== 'docente');
         this.reiniciarFormulario($('#login-form'), $('#login-alerts'));
         $('#login-password').value = '';
         this.limpiarBloqueo();
@@ -840,7 +841,7 @@ const Auth = {
 
     async vistaRegistro() {
         const u = await Sesion.cargar();
-        if (u) return Router.ir(u.rol === 'docente' ? '#/docente/inicio' : '#/admin/preguntas');
+        if (u) return Router.ir(inicioDe(u));
         mostrarVista('view-registro');
         this.reiniciarFormulario($('#registro-form'), $('#registro-alerts'));
         setTimeout(() => $('#reg-nombre').focus(), 50);
@@ -912,12 +913,12 @@ const Auth = {
             }
 
             try {
-                const usuario = await conCarga($('#login-submit'), () => Api.login(correo.value, pass.value, this.rol));
+                const usuario = await conCarga($('#login-submit'), () => Api.login(correo.value, pass.value));
                 Sesion.iniciar(usuario);
                 alertas.innerHTML = '';
                 form.reset();
                 toast(`Acceso concedido. Bienvenido, ${usuario.nombre}.`);
-                Router.ir(usuario.rol === 'docente' ? '#/docente/inicio' : '#/admin/preguntas');
+                Router.ir(inicioDe(usuario)); // el rol de la cuenta decide el panel
             } catch (err) {
                 this.sacudir(form);
                 if (err.codigo === 'BLOQUEADO') {
@@ -926,7 +927,8 @@ const Auth = {
                 } else if (err.codigo === 'CREDENCIALES') {
                     pass.classList.add('is-invalid');
                     pass.value = '';
-                    const extra = err.restantes ? (err.restantes === 1 ? ' Le queda 1 intento.' : ` Le quedan ${err.restantes} intentos.`) : '';
+                    // El contador es por correo (exista o no la cuenta), por eso se aclara "con este correo"
+                    const extra = err.restantes ? (err.restantes === 1 ? ' Le queda 1 intento con este correo.' : ` Le quedan ${err.restantes} intentos con este correo.`) : '';
                     this.alerta(alertas, 'error', esc(err.message + extra));
                 } else {
                     this.alerta(alertas, 'error', esc(err.message));
@@ -979,7 +981,7 @@ const Auth = {
                 form.reset();
                 $('#pass-meter').dataset.level = '0';
                 setTimeout(() => {
-                    Router.ir('#/login/docente');
+                    Router.ir('#/login');
                     setTimeout(() => { $('#login-email').value = correoGuardado; $('#login-password').focus(); }, 80);
                 }, 1500);
             } catch (err) {
@@ -2866,12 +2868,10 @@ const Wizard = {
    ===================================================================== */
 function registrarRutas() {
     Router.agregar(/^\/$/, () => vistaLanding());
-    Router.agregar(/^\/roles$/, async () => {
-        const u = await Sesion.cargar();
-        if (u) return Router.ir(u.rol === 'docente' ? '#/docente/inicio' : '#/admin/preguntas');
-        mostrarVista('view-roles');
-    });
-    Router.agregar(/^\/login\/(docente|administrador)$/, (rol) => Auth.vistaLogin(rol));
+    Router.agregar(/^\/login$/, () => Auth.vistaLogin());
+    // Enlace antiguo del login docente (p. ej. guardado en favoritos): se reemplaza sin dejar historial.
+    // #/roles y #/login/administrador ya no existen: caen en la landing como cualquier ruta desconocida.
+    Router.agregar(/^\/login\/docente$/, () => location.replace('#/login'));
     Router.agregar(/^\/registro$/, () => Auth.vistaRegistro());
 
     Router.agregar(/^\/docente\/?(?:inicio)?$/, () => Docente.inicio(), { rol: 'docente' });
